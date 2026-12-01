@@ -25,3 +25,12 @@
 5. No painel, vá a **Robô de WhatsApp**, conecte pelo QR Code e salve as preferências. Teste com um WhatsApp externo à loja e com um pedido de teste que avance para **Em preparação**.
 
 A Evolution registra automaticamente os webhooks da instância ao gerar o primeiro QR Code. A VPS precisa conseguir alcançar o endpoint HTTPS do Lovable Cloud e preservar o cabeçalho do webhook. O Lovable Cloud precisa conseguir alcançar a URL HTTPS da Evolution API. Um nome de perfil recebido em conversa tem prioridade nas mensagens. Um aviso de pedido usa o nome registrado no pedido quando o cliente ainda não conversou no WhatsApp.
+
+## Publicação dos disparos
+
+1. Confirme que a migração `0014_whatsapp_dispatch_trigger` está aplicada, pois ela fornece o token usado pelo agendador.
+2. Aplique `0017_whatsapp_campaigns` no Lovable Cloud. Ela cria o histórico, os destinatários e o job `whatsapp-campaign-dispatch`. Em outro ambiente, ajuste o domínio da Edge Function no job para o projeto correspondente.
+3. Publique a versão de `whatsapp-robot` que inclui `campaigns.ts` e depois publique o painel.
+4. Em **Marketing → Disparos de WhatsApp**, teste com um contato autorizado. Confirme o envio de texto e foto, a atualização do histórico e a remoção do contato da seleção após responder **SAIR**.
+
+O job roda a cada minuto e reserva até quatro destinatários por execução. Conexão indisponível mantém o envio pendente. Se a Evolution aceitar a chamada, o histórico registra **Enviado**. Um timeout após a tentativa aparece como **Envio sem confirmação** para evitar uma segunda mensagem sem saber se a primeira chegou.

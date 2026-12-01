@@ -120,6 +120,13 @@
       "when": 1795735752319,
       "tag": "0016_manual_delivery_fee",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796083200000,
+      "tag": "0017_whatsapp_campaigns",
+      "breakpoints": true
     }
   ]
 }
