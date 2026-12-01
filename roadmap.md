@@ -10,9 +10,9 @@
 - [x] Finalizar consultas protegidas de CEP, rua e cotação, e publicar o cálculo.
 - [x] Checkout por etapas com dados lembrados apenas no mesmo aparelho.
 - [x] Validar faixas, endereço completo da loja, expiração e testes.
-- [ ] Verificação do Google Maps na origem publicada (não suportada no ambiente de testes).
+- [x] Verificação do Google Maps na origem publicada (confirmada pelo usuário no checkout real).
 ## Robô WhatsApp
 - [x] Boas-vindas com link do cardápio, nome do contato e nome do robô
 - [x] Aviso de loja fechada fora do horário
 - [x] Envio automático da fila (notificações de status) disparado na hora
-- [ ] Teste real com WhatsApp conectado (aguarda conectar o QR Code)
+- [x] Teste real com WhatsApp conectado (link e notificação confirmados pelo usuário)
