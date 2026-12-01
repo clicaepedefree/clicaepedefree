@@ -56,16 +56,19 @@ function CampaignHistory({ store }: { store: string }) {
   const connection = useQuery({
     queryKey: ["campaign-connection", store],
     queryFn: () => robot<{ connected: boolean }>(store, "status"),
-    refetchInterval: 30000,
   });
   const history = useQuery({
     queryKey: ["campaign-history", store, page],
     queryFn: () => robot<{ items: Campaign[] }>(store, "campaign-history", { page }),
-    refetchInterval: 15000,
+    refetchInterval: query => query.state.data?.items.some(item => item.pending > 0) ? 30000 : false,
   });
   const campaigns = history.data?.items ?? [];
   const connected = connection.isSuccess && connection.data.connected;
   const canStart = connected && !connection.isError;
+  const resume = useMutation({
+    mutationFn: () => robot<{ queued: boolean }>(store, "campaign-resume"),
+    onSuccess: () => { void client.invalidateQueries({ queryKey: ["campaign-history", store] }); },
+  });
 
   return <div className="mx-auto w-full min-w-0 max-w-[1500px] space-y-5 p-4 sm:p-6 lg:p-8">
     <header className="flex flex-wrap items-start justify-between gap-5 rounded-2xl bg-slate-900 p-5 text-white sm:p-8">
@@ -89,7 +92,13 @@ function CampaignHistory({ store }: { store: string }) {
       <Button size="sm" variant="outline" onClick={() => void connection.refetch()}>Verificar novamente</Button>
     </div>}
     <section className="space-y-3" aria-labelledby="campaign-history">
-      <h2 id="campaign-history" className="text-lg font-semibold">Histórico de campanhas</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="campaign-history" className="text-lg font-semibold">Histórico de campanhas</h2>
+        {canStart && (campaigns.length > 0 || page > 0) && <Button variant="outline" size="sm"
+          disabled={resume.isPending} onClick={() => resume.mutate()}>Retomar pendentes</Button>}
+      </div>
+      {resume.isError && <p role="alert" className="text-sm">{resume.error.message}</p>}
+      {resume.isSuccess && <p role="status" className="text-sm">{resume.data.queued ? "Fila acionada." : "Nenhuma campanha aguardando retomada."}</p>}
       {history.isPending && <p role="status">Carregando campanhas…</p>}
       {history.isError && <div className="flex flex-wrap items-center gap-2">
         <p role="alert" className="text-sm">{history.error.message}</p>
@@ -148,7 +157,7 @@ function NewCampaign({ store, connected, close, onStarted }: { store: string; co
   const rows = contacts.data?.items ?? [];
   const chosen = Object.values(selected);
   const newRows = rows.filter(contact => !selected[contact.id]);
-  const maxRecipients = 1000;
+  const maxRecipients = 30;
   const fileError = image && (!["image/jpeg", "image/png", "image/webp"].includes(image.type) || image.size === 0 ||
     image.size > 2 * 1024 * 1024) ? "Escolha uma imagem JPG, PNG ou WebP de até 2 MB." : "";
 
@@ -180,7 +189,7 @@ function NewCampaign({ store, connected, close, onStarted }: { store: string; co
   return <Dialog open onOpenChange={open => { if (!open && !start.isPending) close(); }}>
     <DialogContent className="max-h-[90dvh] max-w-4xl overflow-y-auto">
       <DialogHeader><DialogTitle>Novo disparo</DialogTitle>
-        <DialogDescription>Escolha os destinatários da sua base de clientes.</DialogDescription>
+        <DialogDescription>Selecione até 30 contatos. O envio respeita um intervalo de 72 horas entre campanhas recebidas pelo mesmo número.</DialogDescription>
       </DialogHeader>
       <form onSubmit={submit} className="space-y-4">
         <fieldset className="min-w-0 space-y-4" disabled={start.isPending}>
@@ -203,9 +212,9 @@ function NewCampaign({ store, connected, close, onStarted }: { store: string; co
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 id="campaign-recipients" className="font-semibold">Selecionar clientes <Badge variant="secondary">{chosen.length}</Badge></h3>
               <Button type="button" size="sm" variant="outline" disabled={newRows.length === 0 ||
-                chosen.length + newRows.length > maxRecipients || query !== search}
-                onClick={() => setSelected(previous => ({ ...previous, ...Object.fromEntries(newRows.map(contact => [contact.id, contact])) }))}>
-                Adicionar todos desta página
+                chosen.length >= maxRecipients || query !== search}
+                onClick={() => setSelected(previous => ({ ...previous, ...Object.fromEntries(newRows.slice(0, maxRecipients - chosen.length).map(contact => [contact.id, contact])) }))}>
+                Adicionar desta página
               </Button>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -274,7 +283,7 @@ function CampaignDetails({ store, campaign, close }: { store: string; campaign: 
   const details = useQuery({
     queryKey: ["campaign-details", store, campaign.id, page],
     queryFn: () => robot<{ items: Recipient[]; image: string | null; total: number }>(store, "campaign-details", { id: campaign.id, page }),
-    refetchInterval: campaign.pending > 0 ? 15000 : false,
+    refetchInterval: campaign.pending > 0 ? 30000 : false,
   });
   return <Dialog open onOpenChange={open => { if (!open) close(); }}>
     <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
