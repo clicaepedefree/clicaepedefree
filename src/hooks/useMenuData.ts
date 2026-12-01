@@ -70,7 +70,9 @@ export function useMenuData(slug: string | undefined) {
       }
 
       const restaurant = restaurantData[0];
-      setRestaurant(restaurant);
+      const access = await supabase.rpc("platform_subscription_allows_orders", { _restaurant: restaurant.id });
+      if (access.error) throw access.error;
+      setRestaurant({ ...restaurant, is_blocked: access.data === false });
 
       // Fetch categories and products IN PARALLEL
       const [categoriesResult, productsResult] = await Promise.all([

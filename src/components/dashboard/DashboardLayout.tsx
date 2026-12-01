@@ -9,7 +9,6 @@ import {
 import { User } from "@supabase/supabase-js";
 import { AppShell } from "@/components/layout/AppShell";
 import { SalesDashboard } from "./SalesDashboard";
-import { RestaurantControls } from "./RestaurantControls";
 import { OrdersKanban } from "../orders/OrdersKanban";
 import { OnboardingHelpDialog } from "./OnboardingHelpDialog";
 import { UpsellPopup } from "./UpsellPopup";
@@ -110,7 +109,6 @@ export function DashboardLayout({
           <div className="space-y-5 lg:space-y-6 animate-fade-in-up">
             <OnboardingChecklist restaurant={restaurant} />
             <MenuLinkCard restaurant={restaurant} />
-            <RestaurantControls restaurant={restaurant} onRestaurantUpdate={onRestaurantUpdate} />
           </div>
         )}
 

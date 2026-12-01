@@ -13,6 +13,11 @@ import { useSuperAdmin } from "@/hooks/useSuperAdmin";
 import { useSuperAdminRestaurantAccess } from "@/hooks/useSuperAdminAccess";
 import { SuperAdminRestaurantSelector } from "@/components/dashboard/SuperAdminRestaurantSelector";
 
+import { SubscriptionEditor } from "@/components/billing/SubscriptionEditor";
+import { accessLabels, billing, plans, type Subscription } from "@/lib/platform-subscription";
+
+type BillingReport = { stores: Record<string, Subscription>; total: number; month: number };
+
 interface RestaurantWithEmail {
   id: string;
   name: string;
@@ -35,6 +40,9 @@ interface RestaurantWithEmail {
 
 const SuperAdmin = () => {
   const [restaurants, setRestaurants] = useState<RestaurantWithEmail[]>([]);
+  const [report, setReport] = useState<BillingReport | null>(null);
+  const [editing, setEditing] = useState<RestaurantWithEmail | null>(null);
+  const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [syncingAgendor, setSyncingAgendor] = useState(false);
   const { toast } = useToast();
@@ -64,27 +72,19 @@ const SuperAdmin = () => {
 
   const fetchRestaurants = async () => {
     try {
-      const now = new Date();
-      await supabase.rpc('check_revenue_limits', { 
-        target_time: now.toISOString() 
-      });
-      
-      await supabase.rpc('update_monthly_revenues', {
-        target_time: now.toISOString()
-      });
-      
-      // Use the existing function to get restaurants with emails (now includes all fields)
-      const { data: restaurantData, error } = await supabase.rpc('get_restaurants_with_emails');
-      
-      if (error) throw error;
-
-      // Format restaurants data with fallback for email
-      const restaurantsFormatted = (restaurantData || []).map(restaurant => ({
-        ...restaurant,
-        user_email: restaurant.user_email || 'Email não encontrado'
-      }));
-
-      setRestaurants(restaurantsFormatted);
+      const summary = await billing<BillingReport>("report");
+      setReport(summary);
+      const items: RestaurantWithEmail[] = [];
+      const pageSize = 500;
+      for (let start = 0; ; start += pageSize) {
+        const { data, error } = await supabase.rpc("get_restaurants_with_emails")
+          .order("created_at", { ascending: false }).order("id").range(start, start + pageSize - 1);
+        if (error) throw error;
+        const page = data ?? [];
+        items.push(...page.map(restaurant => ({ ...restaurant, user_email: restaurant.user_email || "Email não encontrado" })));
+        if (page.length < pageSize) break;
+      }
+      setRestaurants(items);
     } catch (error: any) {
       console.error('Error:', error);
       toast({
@@ -110,16 +110,6 @@ const SuperAdmin = () => {
     return whatsapp;
   };
 
-  const formatPlan = (plan?: string | null) => {
-    const planLabels: Record<string, string> = {
-      gratis: "Grátis — até 60 pedidos/mês",
-      basico: "Básico — R$109,90/mês",
-      essencial: "Essencial — R$159,90/mês",
-    };
-
-    return plan ? planLabels[plan] || plan : "-";
-  };
-
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
@@ -127,63 +117,23 @@ const SuperAdmin = () => {
     }).format(value);
   };
 
-  const getTotalRevenue = () => {
-    // Faturamento total desde o lançamento da plataforma
-    return restaurants.reduce((sum, restaurant) => sum + Number(restaurant.total_revenue || 0), 0);
-  };
-
-  const getMonthlyRevenue = () => {
-    // Faturamento apenas do mês atual
-    return restaurants.reduce((sum, restaurant) => sum + Number(restaurant.monthly_revenue || 0), 0);
-  };
+  const filtered = restaurants.filter(restaurant => {
+    const item = report?.stores[restaurant.id];
+    return filter === "all" || item?.state === filter || item?.plan === filter || (filter === "pending" && item?.manual_status === "pending");
+  });
 
   const toggleRestaurantBlock = async (restaurantId: string, isCurrentlyBlocked: boolean) => {
     try {
-      const now = new Date();
-      
-      let exemptUntil = null;
-      if (isCurrentlyBlocked) {
-        const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
-        exemptUntil = endOfMonth.toISOString();
-      }
-
-      const { data, error } = await supabase.rpc('admin_set_restaurant_block', {
-        restaurant_id: restaurantId,
-        set_blocked: !isCurrentlyBlocked,
-        exempt_until: exemptUntil
+      const { error } = await supabase.rpc('admin_set_restaurant_block', {
+        restaurant_id: restaurantId, set_blocked: !isCurrentlyBlocked,
       });
-
       if (error) throw error;
 
       toast({
         title: !isCurrentlyBlocked ? "Restaurante bloqueado" : "Restaurante liberado",
         description: !isCurrentlyBlocked 
           ? "O restaurante não pode mais receber pedidos"
-          : "O restaurante pode receber pedidos até o fim do mês",
-      });
-
-      fetchRestaurants();
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erro",
-        description: error.message,
-      });
-    }
-  };
-
-  const markRestaurantAsPaid = async (restaurantId: string) => {
-    try {
-      const { data, error } = await supabase.rpc('admin_mark_restaurant_paid', {
-        restaurant_id: restaurantId,
-        for_time: new Date().toISOString()
-      });
-
-      if (error) throw error;
-
-      toast({
-        title: "Pagamento confirmado",
-        description: "Limite de faturamento liberado até o fim do mês.",
+          : "O acesso segue o prazo da assinatura ou do teste",
       });
 
       fetchRestaurants();
@@ -341,15 +291,15 @@ const SuperAdmin = () => {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Faturamento Total</CardTitle>
+              <CardTitle className="text-sm font-medium">Assinaturas · Total</CardTitle>
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-green-600">
-                {formatCurrency(getTotalRevenue())}
+                {formatCurrency(report?.total ?? 0)}
               </div>
               <p className="text-xs text-muted-foreground">
-                Receita total da plataforma
+                Pagamentos confirmados de assinatura
               </p>
             </CardContent>
           </Card>
@@ -376,15 +326,15 @@ const SuperAdmin = () => {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Faturamento Mensal</CardTitle>
+              <CardTitle className="text-sm font-medium">Assinaturas · Mês</CardTitle>
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-green-600">
-                {formatCurrency(getMonthlyRevenue())}
+                {formatCurrency(report?.month ?? 0)}
               </div>
               <p className="text-xs text-muted-foreground">
-                Receita deste mês
+                Assinaturas recebidas neste mês
               </p>
             </CardContent>
           </Card>
@@ -409,6 +359,12 @@ const SuperAdmin = () => {
         <Card>
           <CardHeader>
             <CardTitle>Lista de Empresas Cadastradas</CardTitle>
+            <label className="block text-sm">Filtrar assinatura
+              <select value={filter} onChange={event => setFilter(event.target.value)} className="ml-2 rounded border bg-background p-2">
+                <option value="all">Todas</option><option value="monthly">Plano mensal</option><option value="annual">Plano anual</option>
+                {Object.entries(accessLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
@@ -428,7 +384,7 @@ const SuperAdmin = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {restaurants.map((restaurant) => (
+                  {filtered.map((restaurant) => (
                     <TableRow key={restaurant.id}>
                       <TableCell className="font-medium">
                         <div className="flex items-center gap-2">
@@ -463,18 +419,11 @@ const SuperAdmin = () => {
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <Tag className="h-4 w-4 text-muted-foreground" />
-                          <span>{formatPlan(restaurant.selected_plan)}</span>
+                          <span>{report?.stores[restaurant.id]?.plan ? plans[report.stores[restaurant.id].plan].label : "—"}</span>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-col gap-0.5">
-                          <span className={`font-semibold ${Number(restaurant.monthly_revenue || 0) >= 1800 ? 'text-destructive' : 'text-green-600'}`}>
-                            {formatCurrency(Number(restaurant.monthly_revenue || 0))}
-                          </span>
-                          {Number(restaurant.monthly_revenue || 0) >= 1800 && (
-                            <Badge variant="destructive" className="text-xs">LIMITE</Badge>
-                          )}
-                        </div>
+                        {formatCurrency(Number(restaurant.monthly_revenue || 0))}
                       </TableCell>
                       <TableCell>
                         <span className="font-semibold text-primary">
@@ -489,11 +438,12 @@ const SuperAdmin = () => {
                           {restaurant.logo_url && (
                             <Badge variant="outline" className="text-xs">Logo OK</Badge>
                           )}
-                          {restaurant.revenue_block_exempt_until && new Date(restaurant.revenue_block_exempt_until) > new Date() && (
-                            <Badge variant="secondary" className="text-xs">
-                              Pago até {new Date(restaurant.revenue_block_exempt_until).toLocaleDateString('pt-BR')}
-                            </Badge>
-                          )}
+                          {report?.stores[restaurant.id] && <>
+                            <Badge variant="outline">{accessLabels[report.stores[restaurant.id].state]}</Badge>
+                            {report.stores[restaurant.id].manual_status === "pending" && report.stores[restaurant.id].state !== "pending" &&
+                              <Badge variant="outline">Pagamento pendente</Badge>}
+                            <small>{formatDate(report.stores[restaurant.id].paid_until ?? report.stores[restaurant.id].trial_until)}</small>
+                          </>}
                         </div>
                       </TableCell>
                       <TableCell>
@@ -519,12 +469,10 @@ const SuperAdmin = () => {
                           <Button
                             size="sm"
                             variant="secondary"
-                            onClick={() => markRestaurantAsPaid(restaurant.id)}
-                            disabled={!!(restaurant.revenue_block_exempt_until && new Date(restaurant.revenue_block_exempt_until) > new Date())}
+                            onClick={() => setEditing(restaurant)}
                             className="flex items-center gap-1 text-xs"
                           >
-                            <DollarSign className="h-3 w-3" />
-                            Pago
+                            Assinatura
                           </Button>
                         </div>
                       </TableCell>
@@ -533,9 +481,9 @@ const SuperAdmin = () => {
                 </TableBody>
               </Table>
 
-              {restaurants.length === 0 && (
+              {filtered.length === 0 && (
                 <div className="text-center py-8 text-muted-foreground">
-                  Nenhuma empresa cadastrada ainda
+                  Nenhuma empresa encontrada
                 </div>
               )}
             </div>
@@ -543,6 +491,8 @@ const SuperAdmin = () => {
         </Card>
       </div>
 
+      {editing && <SubscriptionEditor store={editing} subscription={report?.stores[editing.id]} close={() => setEditing(null)}
+        saved={() => { setEditing(null); void fetchRestaurants(); }} />}
       <Footer />
     </div>
   );

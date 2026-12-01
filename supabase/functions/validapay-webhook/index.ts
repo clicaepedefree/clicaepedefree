@@ -126,6 +126,11 @@ async function processEvent(supabase: any, eventType: string | null, payload: an
   // Normalize event type
   const evt = (eventType || "").toLowerCase();
 
+  if (chargeId && /^(?:(?:charge|pix)[._-])?(?:paid|approved|aprovado)$/.test(evt.trim())) {
+    const subscription = await supabase.rpc("platform_confirm_subscription_pix", { _provider: chargeId, _amount: amount });
+    if (subscription.error && subscription.error.code !== "PGRST202") throw subscription.error;
+    if (subscription.data === true) return;
+  }
   if (evt.includes("paid") || evt.includes("approved") || evt.includes("aprovad")) {
     return handlePaid(supabase, chargeId, amount, data);
   }
