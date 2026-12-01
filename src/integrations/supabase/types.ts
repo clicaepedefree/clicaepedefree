@@ -1931,7 +1931,6 @@ export type Database = {
           pix_online_enabled: boolean
         }[]
       }
-      platform_subscription_allows_orders: { Args: { _restaurant: string }; Returns: boolean };
       get_public_restaurant_by_slug: {
         Args: { slug_input: string }
         Returns: {
