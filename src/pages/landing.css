@@ -99,3 +99,39 @@
   .lp-pricing { grid-template-columns: 1fr; }
   .lp-footer-inner { flex-direction: column; align-items: start; gap: .5rem; }
 }
+
+.lp-proof { background: #eaf8f2; border-bottom: 1px solid #cee5dc; padding-block: 1.15rem; }
+.lp-proof .lp-wrap { display: flex; align-items: center; justify-content: center; gap: .75rem; }
+.lp-proof svg { flex: none; color: #167260; }
+.lp-proof strong { color: #135d50; }
+
+.lp-chat { width: min(100%, 30rem); justify-self: center; overflow: hidden; border: 1px solid #b5cfc4; border-radius: 1.15rem; background: #e5efe9; }
+.lp-chat-header { display: flex; align-items: center; gap: .65rem; padding: .9rem 1.15rem; background: #184e43; color: #fff; }
+.lp-chat-messages { display: flex; flex-direction: column; align-items: flex-start; gap: .7rem; padding: 1.1rem; }
+.lp .lp-chat-messages p { margin: 0; max-width: 87%; border-radius: .35rem .9rem .9rem; background: white; color: var(--ink); padding: .6rem .8rem; }
+.lp .lp-chat-messages .lp-chat-customer { align-self: flex-end; border-radius: .9rem .35rem .9rem .9rem; background: #c9f1df; }
+.lp-chat figcaption { margin: 0; padding: .55rem .8rem; border-top: 1px solid #c6d9d0; }
+
+.lp-screen img { width: 100%; height: auto; }
+.lp-screen figcaption { color: var(--muted); }
+.lp-retention { background: var(--navy); color: white; }
+.lp-retention .lp-section-heading p { color: #d6e4ef; }
+.lp-retention-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.lp-retention-grid article { padding: 1.4rem; border: 1px solid #42607a; border-radius: 1rem; background: #17334e; }
+.lp-retention-grid p { margin-top: .6rem; color: #d6e4ef; }
+
+.lp-finance > div > p { color: var(--muted); margin-top: .75rem; }
+.lp-roadmap { background: #f2f7fa; border-block: 1px solid #dce7ee; padding-block: 1.45rem; }
+.lp .lp-roadmap h2 { font-size: 1.2rem; }
+.lp-roadmap .lp-wrap, .lp-roadmap ul { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.65rem; }
+.lp-roadmap ul { color: var(--muted); }
+.lp-roadmap li { display: inline-flex; align-items: center; gap: .45rem; }
+.lp-roadmap svg { color: #167260; flex: none; }
+.lp-final p { margin-top: .6rem; color: #d6e4ef; }
+
+@media (max-width: 61rem) {
+  .lp-retention-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 34rem) {
+  .lp-retention-grid { grid-template-columns: 1fr; }
+}
