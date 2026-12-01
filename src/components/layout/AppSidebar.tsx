@@ -26,6 +26,7 @@ const items: (Page | Group)[] = [
   { title: "Marketing", value: "marketing-group", icon: Megaphone, pages: [
     { title: "Cupons e promoções", value: "marketing", icon: Megaphone, path: "/admin?section=marketing" },
     { title: "Marketing com IA", value: "ai-marketing", icon: Sparkles, path: "/admin/marketing" },
+    { title: "Disparos de WhatsApp", value: "whatsapp-campaigns", icon: MessageCircle, path: "/admin/disparos-whatsapp" },
   ] },
   { title: "Financeiro", value: "finance", icon: Wallet, pages: [
     { title: "Gestão de Caixa", value: "cash", icon: ReceiptText, path: "/admin/caixa" },

@@ -1,3 +1,4 @@
+import { dispatchCampaigns, manageCampaigns } from "./campaigns.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.104.1";
 import { cleanText, expandResponse, greeting, incomingPhone, introduction, matchRule, normalize, withinHours, type Rule } from "./rules.ts";
 
@@ -65,6 +66,10 @@ async function manage(request: Request, body: Record<string, unknown>) {
   if (storeError) throw storeError;
   if (!restaurant) return reply({ error: "Você não tem acesso a esta loja." }, 403);
   if (restaurant.is_blocked && body.action !== "disconnect") return reply({ error: "Loja bloqueada." }, 403);
+
+  if (typeof body.action === "string" && body.action.startsWith("campaign-")) {
+    return manageCampaigns(client, id, body, async () => await connectionState(instanceName(id)) === "open", reply);
+  }
 
   const { error: initError } = await client.from("whatsapp_robot_settings")
     .upsert({ restaurant_id: id }, { onConflict: "restaurant_id", ignoreDuplicates: true });
@@ -170,6 +175,16 @@ async function receive(request: Request, body: Record<string, any>) {
   const clock = Number(incoming.messageTimestamp ?? 0);
   if (clock > 0 && clock * 1000 < Date.now() - 10 * 60_000) return reply({ ok: true });
 
+  const text = cleanText(incoming.message?.conversation ?? incoming.message?.extendedTextMessage?.text ??
+    incoming.message?.imageMessage?.caption ?? incoming.message?.videoMessage?.caption, 2000);
+  if (normalize(text) === "sair") {
+    const optedOut = await client.from("whatsapp_campaign_opt_outs").upsert({
+      restaurant_id: config.restaurant_id, phone: phone.startsWith("+") ? phone : `+${phone}`,
+    }, { onConflict: "restaurant_id,phone", ignoreDuplicates: true });
+    if (optedOut.error) throw optedOut.error;
+    return reply({ ok: true });
+  }
+
   const name = cleanText(incoming.pushName, 100);
   let message: string | null = null;
   let cooldown = false;
@@ -191,8 +206,6 @@ async function receive(request: Request, body: Record<string, any>) {
       message = `${prefix}\nConfira nosso cardápio e faça seu pedido: ${link}`;
       cooldown = true;
     } else {
-      const text = cleanText(incoming.message?.conversation ?? incoming.message?.extendedTextMessage?.text ??
-        incoming.message?.imageMessage?.caption ?? incoming.message?.videoMessage?.caption, 2000);
       const rule = matchRule(text, config.keyword_rules as Rule[]);
       if (rule) {
         cooldown = true;
@@ -210,7 +223,7 @@ async function receive(request: Request, body: Record<string, any>) {
   return reply({ ok: true });
 }
 
-async function dispatch(request: Request) {
+async function dispatch(request: Request, campaign = false) {
   const client = db();
   const header = request.headers.get("authorization") ?? "";
   const bearer = header.startsWith("Bearer ") ? header.slice(7) : "";
@@ -221,6 +234,10 @@ async function dispatch(request: Request) {
     allowed = data === true;
   }
   if (!allowed) return reply({ ok: false }, 401);
+  if (campaign) {
+    await dispatchCampaigns(client, instanceName, connectionState, evolution);
+    return reply({ ok: true });
+  }
   const { data: tasks, error } = await client.rpc("claim_whatsapp_outbox");
   if (error) throw error;
 
@@ -273,7 +290,7 @@ Deno.serve(async request => {
   if (request.method !== "POST") return reply({ error: "Método inválido." }, 405);
   try {
     const path = new URL(request.url).pathname.split("/").filter(Boolean).at(-1);
-    if (path === "dispatch") return await dispatch(request);
+    if (path === "dispatch" || path === "campaign-dispatch") return await dispatch(request, path === "campaign-dispatch");
     const body = await request.json();
     if (!body || typeof body !== "object") return reply({ error: "Requisição inválida." }, 400);
     if (path === "incoming") return await receive(request, body);

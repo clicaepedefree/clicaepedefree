@@ -19,6 +19,7 @@ const Analytics = lazy(() => import("./pages/Analytics"));
 const Reports = lazy(() => import("./pages/Reports"));
 const Marketing = lazy(() => import("./pages/Marketing"));
 const WhatsAppRobot = lazy(() => import("./pages/WhatsAppRobot"));
+const WhatsAppCampaigns = lazy(() => import("./pages/WhatsAppCampaigns"));
 const CashOverview = lazy(() => import("./pages/CashOverview"));
 const Wallet = lazy(() => import("./pages/Wallet"));
 const Customers = lazy(() => import("./pages/Customers"));
@@ -72,6 +73,7 @@ const App = () => (
             <Route path="/admin/marketing" element={<Marketing />} />
             <Route path="/admin/caixa" element={<CashOverview />} />
             <Route path="/admin/robo-whatsapp" element={<WhatsAppRobot />} />
+            <Route path="/admin/disparos-whatsapp" element={<WhatsAppCampaigns />} />
             <Route path="/admin/carteira" element={<Wallet />} />
             <Route path="/admin/clientes" element={<Customers />} />
             <Route path="/super-admin" element={<SuperAdmin />} />
