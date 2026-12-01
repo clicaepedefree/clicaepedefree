@@ -10,6 +10,7 @@ import Index from "./pages/Index";
 import Menu from "./pages/Menu";
 
 // Lazy loaded admin pages - only fetched when user navigates to them
+const SubscriptionGate = lazy(() => import("./components/billing/SubscriptionGate"));
 const Login = lazy(() => import("./pages/Login"));
 const Signup = lazy(() => import("./pages/Signup"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -65,17 +66,19 @@ const App = () => (
             <Route path="/cardapio/:slug" element={<Menu />} />
             <Route path="/criar-conta" element={<Signup />} />
             <Route path="/entrar" element={<Login />} />
-            <Route path="/admin" element={<Dashboard />} />
-            <Route path="/admin/orders" element={<Orders />} />
-            <Route path="/admin/settings" element={<Settings />} />
-            <Route path="/admin/analytics" element={<Analytics />} />
-            <Route path="/admin/reports" element={<Reports />} />
-            <Route path="/admin/marketing" element={<Marketing />} />
-            <Route path="/admin/caixa" element={<CashOverview />} />
-            <Route path="/admin/robo-whatsapp" element={<WhatsAppRobot />} />
-            <Route path="/admin/disparos-whatsapp" element={<WhatsAppCampaigns />} />
-            <Route path="/admin/carteira" element={<Wallet />} />
-            <Route path="/admin/clientes" element={<Customers />} />
+            <Route element={<SubscriptionGate />}>
+              <Route path="/admin" element={<Dashboard />} />
+              <Route path="/admin/orders" element={<Orders />} />
+              <Route path="/admin/settings" element={<Settings />} />
+              <Route path="/admin/analytics" element={<Analytics />} />
+              <Route path="/admin/reports" element={<Reports />} />
+              <Route path="/admin/marketing" element={<Marketing />} />
+              <Route path="/admin/caixa" element={<CashOverview />} />
+              <Route path="/admin/robo-whatsapp" element={<WhatsAppRobot />} />
+              <Route path="/admin/disparos-whatsapp" element={<WhatsAppCampaigns />} />
+              <Route path="/admin/carteira" element={<Wallet />} />
+              <Route path="/admin/clientes" element={<Customers />} />
+            </Route>
             <Route path="/super-admin" element={<SuperAdmin />} />
             <Route path="/super-admin/auth" element={<SuperAdminAuth />} />
             <Route path="/super-admin/gateway" element={<SuperAdminGateway />} />
