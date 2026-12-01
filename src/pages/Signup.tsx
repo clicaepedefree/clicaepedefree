@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { trackLandingEvent } from "@/lib/landing-analytics";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, ChefHat } from "lucide-react";
@@ -66,7 +66,7 @@ const isValidWhatsApp = (value: string) => {
 };
 
 export default function Signup() {
-  const [selectedPlan, setSelectedPlan] = useState("gratis");
+  const hasStartedSignup = useRef(false);
   const [isLoading, setIsLoading] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const { toast } = useToast();
@@ -126,7 +126,7 @@ export default function Signup() {
 
     const cleanedWhats = onlyDigits(whatsappRaw);
     const cleanedTaxId = onlyDigits(taxIdRaw);
-    const plan = selectedPlan;
+    const plan = "gratis";
 
     try {
       if (!isValidTaxId(cleanedTaxId)) {
@@ -166,7 +166,7 @@ export default function Signup() {
       }
 
       if (signUpData.user) {
-        const { error: registerError } = await supabase.functions.invoke('register-restaurant', {
+        const { data: registration, error: registerError } = await supabase.functions.invoke('register-restaurant', {
           body: {
             userId: signUpData.user.id,
             email: email,
@@ -180,6 +180,8 @@ export default function Signup() {
 
         if (registerError) {
           console.error('Erro ao registrar restaurante:', registerError);
+        } else if (registration?.success === true) {
+          trackLandingEvent("signup_complete");
         }
       }
 
@@ -230,11 +232,19 @@ export default function Signup() {
             </div>
             <CardTitle className="text-2xl font-bold">Criar Conta</CardTitle>
             <CardDescription>
-              Crie seu cardápio digital gratuitamente
+              10 dias grátis. Depois, R$ 39,90/mês ou R$ 199/ano.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSignUp} className="space-y-4">
+            <form
+              className="space-y-4"
+              onChange={() => {
+                if (hasStartedSignup.current) return;
+                hasStartedSignup.current = true;
+                trackLandingEvent("signup_start");
+              }}
+              onSubmit={handleSignUp}
+            >
               <div className="space-y-2">
                 <Label htmlFor="restaurantName">Nome do Restaurante</Label>
                 <Input
@@ -275,18 +285,6 @@ export default function Signup() {
                   required
                 />
                 <p className="text-sm text-muted-foreground">Use DDD + 9 dígitos e evite 4+ números iguais seguidos.</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="plan">Plano desejado</Label>
-                <Select value={selectedPlan} onValueChange={setSelectedPlan}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione o plano" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="gratis">Teste grátis · Depois R$ 39,90/mês ou R$ 199/ano</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-sm text-muted-foreground">Todos os recursos liberados. Cancele quando quiser.</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
