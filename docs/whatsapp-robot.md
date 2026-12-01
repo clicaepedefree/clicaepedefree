@@ -29,8 +29,8 @@ A Evolution registra automaticamente os webhooks da instância ao gerar o primei
 ## Publicação dos disparos
 
 1. Confirme que a migração `0014_whatsapp_dispatch_trigger` está aplicada, pois ela fornece o token usado pelo agendador.
-2. Aplique `0017_whatsapp_campaigns` no Lovable Cloud. Ela cria o histórico, os destinatários e o job `whatsapp-campaign-dispatch`. Em outro ambiente, ajuste o domínio da Edge Function no job para o projeto correspondente.
+2. Aplique `0017_whatsapp_campaigns` no Lovable Cloud. Ela cria o histórico, os destinatários e a função de acionamento da fila. Em outro ambiente, ajuste o domínio da Edge Function em `whatsapp_campaign_wake` para o projeto correspondente.
 3. Publique a versão de `whatsapp-robot` que inclui `campaigns.ts` e depois publique o painel.
 4. Em **Marketing → Disparos de WhatsApp**, teste com um contato autorizado. Confirme o envio de texto e foto, a atualização do histórico e a remoção do contato da seleção após responder **SAIR**.
 
-O job roda a cada minuto e reserva até quatro destinatários por execução. Conexão indisponível mantém o envio pendente. Se a Evolution aceitar a chamada, o histórico registra **Enviado**. Um timeout após a tentativa aparece como **Envio sem confirmação** para evitar uma segunda mensagem sem saber se a primeira chegou.
+Cada campanha aceita até 30 contatos. A fila envia um destinatário por vez por loja, com espera aleatória de 30 a 60 segundos, e pula números que já receberam uma campanha da mesma loja nas últimas 72 horas. A criação e a reconexão do WhatsApp acionam a fila. Em caso de interrupção, use **Retomar pendentes** no histórico. Se a Evolution aceitar a chamada, o histórico registra **Enviado**. Um timeout após a tentativa aparece como **Envio sem confirmação** para evitar uma segunda mensagem sem saber se a primeira chegou.

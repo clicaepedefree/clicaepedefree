@@ -1,4 +1,4 @@
-import { dispatchCampaigns, manageCampaigns } from "./campaigns.ts";
+import { campaignStoreId, dispatchCampaigns, manageCampaigns } from "./campaigns.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.104.1";
 import { cleanText, expandResponse, greeting, incomingPhone, introduction, matchRule, normalize, withinHours, type Rule } from "./rules.ts";
 
@@ -126,6 +126,10 @@ async function manage(request: Request, body: Record<string, unknown>) {
       const { error } = await client.from("whatsapp_robot_settings").update({ connected }).eq("restaurant_id", id);
       if (error) throw error;
     }
+    if (connected && !settings.connected) {
+      const wake = await client.rpc("whatsapp_campaign_wake", { _store: id });
+      if (wake.error) console.error("Não foi possível retomar campanhas após reconectar.");
+    }
     return reply({ connected });
   }
 
@@ -162,6 +166,10 @@ async function receive(request: Request, body: Record<string, any>) {
     const { error } = await client.from("whatsapp_robot_settings")
       .update({ connected: body.data.state === "open" }).eq("restaurant_id", config.restaurant_id);
     if (error) throw error;
+    if (body.data.state === "open" && !config.connected) {
+      const wake = await client.rpc("whatsapp_campaign_wake", { _store: config.restaurant_id });
+      if (wake.error) console.error("Não foi possível retomar campanhas após reconectar.");
+    }
   }
   if (event !== "messages.upsert" || !config.connected) return reply({ ok: true });
 
@@ -235,7 +243,10 @@ async function dispatch(request: Request, campaign = false) {
   }
   if (!allowed) return reply({ ok: false }, 401);
   if (campaign) {
-    await dispatchCampaigns(client, instanceName, connectionState, evolution);
+    const body = await request.json().catch(() => null);
+    const store = body?.restaurantId;
+    if (typeof store !== "string" || !campaignStoreId.test(store)) return reply({ error: "Loja inválida." }, 400);
+    await dispatchCampaigns(client, store, instanceName, connectionState, evolution);
     return reply({ ok: true });
   }
   const { data: tasks, error } = await client.rpc("claim_whatsapp_outbox");

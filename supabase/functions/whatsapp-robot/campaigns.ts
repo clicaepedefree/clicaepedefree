@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.104.1";
 
-const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+export const campaignStoreId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const mediaTypes = ["image/jpeg", "image/png", "image/webp"];
 const pageNumber = (value: unknown) =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 100000 ? value : 0;
@@ -48,7 +48,7 @@ export async function manageCampaigns(
     return reply({ items: data });
   }
   if (body.action === "campaign-details") {
-    if (typeof body.id !== "string" || !uuid.test(body.id)) return reply({ error: "Campanha inválida." }, 400);
+    if (typeof body.id !== "string" || !campaignStoreId.test(body.id)) return reply({ error: "Campanha inválida." }, 400);
     const campaign = await client.from("whatsapp_campaigns").select("id,media,media_type")
       .eq("id", body.id).eq("restaurant_id", store).maybeSingle();
     if (campaign.error) throw campaign.error;
@@ -61,14 +61,20 @@ export async function manageCampaigns(
     return reply({ items: recipients.data, total: recipients.count,
       image: media && mediaTypes.includes(media_type) ? `data:${media_type};base64,${media}` : null });
   }
+  if (body.action === "campaign-resume") {
+    if (!await connected()) return reply({ error: "Conecte o WhatsApp da loja antes de retomar." }, 409);
+    const { data, error } = await client.rpc("whatsapp_campaign_wake", { _store: store });
+    if (error) throw error;
+    return reply({ queued: data === true });
+  }
   if (body.action !== "campaign-start") return reply({ error: "Ação inválida." }, 400);
   const title = typeof body.title === "string" ? body.title.trim() : "";
   const message = typeof body.message === "string" ? body.message.trim() : "";
   const ids = Array.isArray(body.contacts) ? [...new Set(body.contacts)] : [];
   const image = body.image == null ? null : readImage(body.image);
-  if (typeof body.id !== "string" || !uuid.test(body.id) || !title || title.length > 120 ||
-    !message || message.length > 850 || ids.length === 0 || ids.length > 1000 ||
-    !ids.every(id => typeof id === "string" && uuid.test(id)) || (body.image != null && !image) || body.permission !== true) {
+  if (typeof body.id !== "string" || !campaignStoreId.test(body.id) || !title || title.length > 120 ||
+    !message || message.length > 850 || ids.length === 0 || ids.length > 30 ||
+    !ids.every(id => typeof id === "string" && campaignStoreId.test(id)) || (body.image != null && !image) || body.permission !== true) {
     return reply({ error: "Confira o título, a mensagem, a imagem e a autorização dos contatos selecionados." }, 400);
   }
   if (!await connected()) return reply({ error: "Conecte o WhatsApp da loja antes de iniciar o disparo." }, 409);
@@ -82,29 +88,31 @@ export async function manageCampaigns(
 }
 
 export async function dispatchCampaigns(
-  client: SupabaseClient, instanceName: (id: string) => string, connectionState: Connection, send: Send,
+  client: SupabaseClient, store: string, instanceName: (id: string) => string, connectionState: Connection, send: Send,
 ) {
-  const { data, error } = await client.rpc("whatsapp_campaign_claim");
+  const { data, error } = await client.rpc("whatsapp_campaign_claim", { _store: store });
   if (error) throw error;
 
-  const connection = new Map<string, boolean>();
+  if (!data?.length) return;
+  let paused = false;
   const images = new Map<string, string>();
   for (const task of (data ?? []) as Task[]) {
     let status = "pending";
     let attempted = false;
     try {
+      await new Promise(resolve => setTimeout(resolve, 30_000 + Math.floor(Math.random() * 30_001)));
       const optOut = await client.from("whatsapp_campaign_opt_outs").select("phone")
         .eq("restaurant_id", task.restaurant_id).eq("phone", task.phone).maybeSingle();
       const customer = task.customer_id ? await client.from("customers").select("id").eq("id", task.customer_id)
         .eq("restaurant_id", task.restaurant_id).eq("phone", task.phone).maybeSingle() : null;
       const restaurant = await client.from("restaurants").select("is_blocked").eq("id", task.restaurant_id).maybeSingle();
-      if (optOut.error || customer?.error || restaurant.error) throw Error("Falha ao conferir destinatário.");
-      if (optOut.data || !customer?.data || !restaurant.data || restaurant.data.is_blocked) {
+      const recent = await client.rpc("whatsapp_campaign_recent", { _store: store, _phone: task.phone });
+      if (optOut.error || customer?.error || restaurant.error || recent.error) throw Error("Falha ao conferir destinatário.");
+      if (optOut.data || recent.data === true || !customer?.data || !restaurant.data || restaurant.data.is_blocked) {
         status = "skipped";
       } else {
         const instance = instanceName(task.restaurant_id);
-        if (!connection.has(instance)) connection.set(instance, await connectionState(instance) === "open");
-        if (connection.get(instance)) {
+        if (await connectionState(instance) === "open") {
           const firstName = task.name.trim().split(/\s+/)[0];
           const personalized = task.message.replace(/\[nome\]/gi, () => firstName);
           const text = Array.from(personalized).slice(0, 970).join("") + "\n\nPara parar de receber campanhas, responda SAIR.";
@@ -134,10 +142,17 @@ export async function dispatchCampaigns(
       }
       console.error("Falha no processamento de destinatário da campanha", task.id);
     }
-    const update = status === "pending" ? {
-      status, available_at: new Date(Date.now() + 60_000).toISOString(), claimed_at: null,
-    } : { status };
+    if (status === "pending") paused = true;
+    const update = status === "pending" ? { status, claimed_at: null } :
+      status === "sent" ? { status, sent_at: new Date().toISOString() } : { status };
     const saved = await client.from("whatsapp_campaign_recipients").update(update).eq("id", task.id).eq("status", "sending");
-    if (saved.error) console.error("Falha ao registrar resultado da campanha", task.id);
+    if (saved.error) {
+      paused = true;
+      console.error("Falha ao registrar resultado da campanha", task.id);
+    }
+  }
+  if (!paused) {
+    const { error: wakeError } = await client.rpc("whatsapp_campaign_wake", { _store: store });
+    if (wakeError) throw wakeError;
   }
 }

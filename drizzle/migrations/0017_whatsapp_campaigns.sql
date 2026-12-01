@@ -18,13 +18,14 @@ CREATE TABLE public.whatsapp_campaign_recipients (
   name text NOT NULL,
   phone text NOT NULL,
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','sending','sent','failed','skipped','unknown')),
-  available_at timestamptz NOT NULL DEFAULT now(),
   claimed_at timestamptz,
+  sent_at timestamptz,
   UNIQUE (campaign_id, phone)
 );
 
-CREATE INDEX whatsapp_campaign_pending ON public.whatsapp_campaign_recipients (available_at, id) WHERE status = 'pending';
+CREATE INDEX whatsapp_campaign_pending ON public.whatsapp_campaign_recipients (campaign_id, id) WHERE status = 'pending';
 CREATE INDEX whatsapp_campaign_sending ON public.whatsapp_campaign_recipients (claimed_at) WHERE status = 'sending';
+CREATE INDEX whatsapp_campaign_recent_delivery ON public.whatsapp_campaign_recipients (phone, sent_at DESC) WHERE status = 'sent';
 CREATE INDEX whatsapp_campaign_recipient_history ON public.whatsapp_campaign_recipients (campaign_id, id);
 
 CREATE TABLE public.whatsapp_campaign_opt_outs (
@@ -73,10 +74,14 @@ CREATE FUNCTION public.whatsapp_campaign_start(
 ) RETURNS uuid LANGUAGE plpgsql SET search_path = '' AS $$
 DECLARE _inserted integer;
 BEGIN
+  IF coalesce(cardinality(_contacts), 0) NOT BETWEEN 1 AND 30 THEN
+    RAISE EXCEPTION 'Selecione até 30 contatos' USING ERRCODE = '22023';
+  END IF;
   INSERT INTO public.whatsapp_campaigns (id, restaurant_id, title, message, media, media_type)
   VALUES (_id, _store, _title, _message, _media, _media_type) ON CONFLICT (id) DO NOTHING;
   IF NOT FOUND THEN
     IF EXISTS (SELECT 1 FROM public.whatsapp_campaigns WHERE id = _id AND restaurant_id = _store) THEN
+      PERFORM public.whatsapp_campaign_wake(_store);
       RETURN _id;
     END IF;
     RAISE EXCEPTION 'Campanha inválida' USING ERRCODE = '22023';
@@ -90,6 +95,7 @@ BEGIN
   IF _inserted = 0 OR _inserted <> cardinality(_contacts) THEN
     RAISE EXCEPTION 'A seleção contém contatos indisponíveis' USING ERRCODE = '22023';
   END IF;
+  PERFORM public.whatsapp_campaign_wake(_store);
   RETURN _id;
 END $$;
 
@@ -114,19 +120,27 @@ LANGUAGE sql STABLE SET search_path = '' AS $$
   ) totals ORDER BY c.created_at DESC, c.id DESC
 $$;
 
-CREATE FUNCTION public.whatsapp_campaign_claim()
+CREATE FUNCTION public.whatsapp_campaign_claim(_store uuid)
 RETURNS TABLE(id bigint, campaign_id uuid, restaurant_id uuid, phone text, name text,
   customer_id uuid, message text, media_type text)
 LANGUAGE plpgsql SET search_path = '' AS $$
 BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended(_store::text, 70017));
   UPDATE public.whatsapp_campaign_recipients r SET status = 'unknown'
-    WHERE r.status = 'sending' AND r.claimed_at < now() - interval '5 minutes';
+    FROM public.whatsapp_campaigns c
+    WHERE r.campaign_id = c.id AND c.restaurant_id = _store
+      AND r.status = 'sending' AND r.claimed_at < now() - interval '5 minutes';
+  IF EXISTS (
+    SELECT 1 FROM public.whatsapp_campaign_recipients r
+    JOIN public.whatsapp_campaigns c ON c.id = r.campaign_id
+    WHERE c.restaurant_id = _store AND r.status = 'sending'
+  ) THEN RETURN; END IF;
   RETURN QUERY
     WITH next AS (
       SELECT r.id FROM public.whatsapp_campaign_recipients r
       JOIN public.whatsapp_campaigns c ON c.id = r.campaign_id
-      WHERE r.status = 'pending' AND r.available_at <= now()
-      ORDER BY r.available_at, r.id LIMIT 4 FOR UPDATE OF r SKIP LOCKED
+      WHERE c.restaurant_id = _store AND r.status = 'pending'
+      ORDER BY r.id LIMIT 1 FOR UPDATE OF r SKIP LOCKED
     )
     UPDATE public.whatsapp_campaign_recipients r SET status = 'sending', claimed_at = now()
       FROM next, public.whatsapp_campaigns c
@@ -136,21 +150,45 @@ END $$;
 
 REVOKE ALL ON FUNCTION public.whatsapp_campaign_contacts(uuid,text,text,integer),
   public.whatsapp_campaign_start(uuid,uuid,text,text,text,text,uuid[]),
-  public.whatsapp_campaign_history(uuid,integer), public.whatsapp_campaign_claim() FROM PUBLIC, anon, authenticated;
+  public.whatsapp_campaign_history(uuid,integer), public.whatsapp_campaign_claim(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.whatsapp_campaign_contacts(uuid,text,text,integer),
   public.whatsapp_campaign_start(uuid,uuid,text,text,text,text,uuid[]),
-  public.whatsapp_campaign_history(uuid,integer), public.whatsapp_campaign_claim() TO service_role;
+  public.whatsapp_campaign_history(uuid,integer), public.whatsapp_campaign_claim(uuid) TO service_role;
 
-CREATE EXTENSION IF NOT EXISTS pg_cron;
-SELECT cron.schedule('whatsapp-campaign-dispatch', '* * * * *', $job$
-  SELECT net.http_post(
+CREATE FUNCTION public.whatsapp_campaign_wake(_store uuid)
+RETURNS boolean LANGUAGE plpgsql SET search_path = '' AS $$
+DECLARE _token text;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.whatsapp_campaign_recipients r
+    JOIN public.whatsapp_campaigns c ON c.id = r.campaign_id
+    WHERE c.restaurant_id = _store AND
+      (r.status = 'pending' OR (r.status = 'sending' AND r.claimed_at < now() - interval '5 minutes'))
+  ) THEN RETURN false; END IF;
+
+  SELECT token INTO _token FROM public.whatsapp_robot_worker WHERE id = true;
+  IF _token IS NULL THEN RAISE EXCEPTION 'Token do worker de WhatsApp indisponível'; END IF;
+
+  PERFORM net.http_post(
     url := 'https://defowjmlqmheecydnyrj.supabase.co/functions/v1/whatsapp-robot/campaign-dispatch',
-    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || token, 'x-region', 'us-east-1'),
-    body := '{}'::jsonb,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || _token, 'x-region', 'us-east-1'),
+    body := jsonb_build_object('restaurantId', _store),
     timeout_milliseconds := 110000
+  );
+  RETURN true;
+END $$;
+
+REVOKE ALL ON FUNCTION public.whatsapp_campaign_wake(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.whatsapp_campaign_wake(uuid) TO service_role;
+
+CREATE FUNCTION public.whatsapp_campaign_recent(_store uuid, _phone text)
+RETURNS boolean LANGUAGE sql STABLE SET search_path = '' AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.whatsapp_campaign_recipients r
+    JOIN public.whatsapp_campaigns c ON c.id = r.campaign_id
+    WHERE c.restaurant_id = _store AND r.phone = _phone AND r.status = 'sent'
+      AND r.sent_at > now() - interval '72 hours'
   )
-  FROM public.whatsapp_robot_worker
-  WHERE EXISTS (SELECT 1 FROM public.whatsapp_campaign_recipients
-    WHERE (status = 'pending' AND available_at <= now()) OR
-      (status = 'sending' AND claimed_at < now() - interval '5 minutes'));
-$job$);
+$$;
+REVOKE ALL ON FUNCTION public.whatsapp_campaign_recent(uuid,text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.whatsapp_campaign_recent(uuid,text) TO service_role;
