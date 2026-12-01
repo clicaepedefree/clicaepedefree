@@ -28,9 +28,10 @@ export type Database = {
           product_id: string | null
           restaurant_id: string
           status: string
-          targeting: Json
+          targeting: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           cta?: string | null
@@ -44,7 +45,7 @@ export type Database = {
           product_id?: string | null
           restaurant_id: string
           status?: string
-          targeting?: Json
+          targeting?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -60,7 +61,7 @@ export type Database = {
           product_id?: string | null
           restaurant_id?: string
           status?: string
-          targeting?: Json
+          targeting?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: [
@@ -92,6 +93,7 @@ export type Database = {
           selection_type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -133,6 +135,7 @@ export type Database = {
           name: string
           price: number | null
         }
+        ComputedFields: never
         Insert: {
           addon_group_id: string
           created_at?: string
@@ -168,6 +171,7 @@ export type Database = {
           restaurant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number | null
@@ -207,6 +211,7 @@ export type Database = {
           restaurant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string
           complement?: string
@@ -248,6 +253,7 @@ export type Database = {
           restaurant_id: string
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           expires_at?: string
           requests?: number
@@ -280,6 +286,7 @@ export type Database = {
           origin_address: string
           restaurant_id: string
         }
+        ComputedFields: never
         Insert: {
           delivery_fee: number
           destination_hash: string
@@ -317,6 +324,7 @@ export type Database = {
           price_bands: Json | null
           restaurant_id: string
         }
+        ComputedFields: never
         Insert: {
           delivery_fee: number
           enabled?: boolean
@@ -349,6 +357,7 @@ export type Database = {
           requests: number
           restaurant_id: string
         }
+        ComputedFields: never
         Insert: {
           minute_start: string
           requests: number
@@ -379,6 +388,7 @@ export type Database = {
           restaurant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           delivery_fee?: number
@@ -422,6 +432,7 @@ export type Database = {
           usage_limit: number | null
           used_count: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -471,6 +482,7 @@ export type Database = {
           restaurant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           close_time?: string
           created_at?: string
@@ -511,6 +523,7 @@ export type Database = {
           order_id: string
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           access_type: string
           accessed_by?: string | null
@@ -556,7 +569,7 @@ export type Database = {
           customer_phone: string | null
           delivery_fee: number
           id: string
-          items: Json
+          items: NonNullable<Json>
           order_number: number | null
           payment_method: string | null
           payment_status: string
@@ -577,6 +590,7 @@ export type Database = {
           updated_at: string
           validapay_charge_id: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -586,7 +600,7 @@ export type Database = {
           customer_phone?: string | null
           delivery_fee?: number
           id?: string
-          items: Json
+          items: NonNullable<Json>
           order_number?: number | null
           payment_method?: string | null
           payment_status?: string
@@ -616,7 +630,7 @@ export type Database = {
           customer_phone?: string | null
           delivery_fee?: number
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           order_number?: number | null
           payment_method?: string | null
           payment_status?: string
@@ -669,6 +683,7 @@ export type Database = {
           webhook_url: string | null
           withdrawal_fee: number
         }
+        ComputedFields: never
         Insert: {
           auto_withdrawal_enabled?: boolean
           created_at?: string
@@ -714,6 +729,7 @@ export type Database = {
           restaurant_pix_key_type: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -770,6 +786,7 @@ export type Database = {
           transaction_type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -834,6 +851,7 @@ export type Database = {
           id: string
           product_id: string
         }
+        ComputedFields: never
         Insert: {
           addon_group_id: string
           id?: string
@@ -876,6 +894,7 @@ export type Database = {
           restaurant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           created_at?: string
@@ -936,6 +955,7 @@ export type Database = {
           status: string
           validapay_refund_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           completed_at?: string | null
@@ -987,6 +1007,7 @@ export type Database = {
           validapay_subaccount_id: string | null
           whatsapp: string
         }
+        ComputedFields: never
         Insert: {
           banner_url?: string | null
           created_at?: string
@@ -1035,6 +1056,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1069,6 +1091,7 @@ export type Database = {
           subaccount_number: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_type: string
           approved_at?: string | null
@@ -1140,6 +1163,7 @@ export type Database = {
           wallet_id: string
           withdrawal_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           balance_after?: number | null
@@ -1200,6 +1224,7 @@ export type Database = {
           total_withdrawn: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           available_balance?: number
           created_at?: string
@@ -1236,12 +1261,13 @@ export type Database = {
           event_type: string | null
           headers: Json | null
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           processed: boolean
           processed_at: string | null
           provider: string
           signature_valid: boolean | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -1249,7 +1275,7 @@ export type Database = {
           event_type?: string | null
           headers?: Json | null
           id?: string
-          payload: Json
+          payload: NonNullable<Json>
           processed?: boolean
           processed_at?: string | null
           provider?: string
@@ -1262,13 +1288,128 @@ export type Database = {
           event_type?: string | null
           headers?: Json | null
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed?: boolean
           processed_at?: string | null
           provider?: string
           signature_valid?: boolean | null
         }
         Relationships: []
+      }
+      whatsapp_campaign_opt_outs: {
+        Row: {
+          created_at: string
+          phone: string
+          restaurant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          phone: string
+          restaurant_id: string
+        }
+        Update: {
+          created_at?: string
+          phone?: string
+          restaurant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_campaign_opt_outs_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_campaign_recipients: {
+        Row: {
+          campaign_id: string
+          claimed_at: string | null
+          customer_id: string | null
+          id: number
+          name: string
+          phone: string
+          sent_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          claimed_at?: string | null
+          customer_id?: string | null
+          id?: never
+          name: string
+          phone: string
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          campaign_id?: string
+          claimed_at?: string | null
+          customer_id?: string | null
+          id?: never
+          name?: string
+          phone?: string
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_campaign_recipients_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_campaign_recipients_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_campaigns: {
+        Row: {
+          created_at: string
+          id: string
+          media: string | null
+          media_type: string | null
+          message: string
+          restaurant_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          media?: string | null
+          media_type?: string | null
+          message: string
+          restaurant_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          media?: string | null
+          media_type?: string | null
+          message?: string
+          restaurant_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_campaigns_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       whatsapp_robot_contacts: {
         Row: {
@@ -1277,6 +1418,7 @@ export type Database = {
           profile_name: string
           restaurant_id: string
         }
+        ComputedFields: never
         Insert: {
           last_auto_reply_at?: string | null
           phone: string
@@ -1314,6 +1456,7 @@ export type Database = {
           restaurant_id: string
           sent_at: string | null
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           available_at?: string
@@ -1356,16 +1499,17 @@ export type Database = {
         Row: {
           bot_name: string
           connected: boolean
-          keyword_rules: Json
+          keyword_rules: NonNullable<Json>
           notify_orders: boolean
           reply_mode: string
           restaurant_id: string
           webhook_token: string
         }
+        ComputedFields: never
         Insert: {
           bot_name?: string
           connected?: boolean
-          keyword_rules?: Json
+          keyword_rules?: NonNullable<Json>
           notify_orders?: boolean
           reply_mode?: string
           restaurant_id: string
@@ -1374,7 +1518,7 @@ export type Database = {
         Update: {
           bot_name?: string
           connected?: boolean
-          keyword_rules?: Json
+          keyword_rules?: NonNullable<Json>
           notify_orders?: boolean
           reply_mode?: string
           restaurant_id?: string
@@ -1395,6 +1539,7 @@ export type Database = {
           id: boolean
           token: string
         }
+        ComputedFields: never
         Insert: {
           id?: boolean
           token?: string
@@ -1424,6 +1569,7 @@ export type Database = {
           user_id: string | null
           validapay_withdrawal_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -1488,6 +1634,7 @@ export type Database = {
           total: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string | null
@@ -1591,8 +1738,14 @@ export type Database = {
         }
         Returns: boolean
       }
-      anonymize_old_orders: { Args: never; Returns: number }
-      call_whatsapp_dispatch: { Args: never; Returns: undefined }
+      anonymize_old_orders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      call_whatsapp_dispatch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       check_restaurant_open_status: {
         Args: { check_time?: string; restaurant_id_param: string }
         Returns: boolean
@@ -1602,7 +1755,7 @@ export type Database = {
         Returns: number
       }
       claim_whatsapp_outbox: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           attempts: number
           available_at: string
@@ -1737,7 +1890,10 @@ export type Database = {
       distance_band_fee: {
         Args: {
           meters: number
-          settings: Database["public"]["Tables"]["delivery_distance_settings"]["Row"]
+          settings: Omit<
+            Database["public"]["Tables"]["delivery_distance_settings"]["Row"],
+            Database["public"]["Tables"]["delivery_distance_settings"]["ComputedFields"]
+          >
         }
         Returns: number
       }
@@ -1790,7 +1946,7 @@ export type Database = {
         }[]
       }
       get_restaurants_with_emails: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           banner_url: string
           created_at: string
@@ -1840,12 +1996,77 @@ export type Database = {
         Args: { target_time?: string; tz?: string }
         Returns: number
       }
-      update_restaurants_open_status: { Args: never; Returns: number }
+      update_restaurants_open_status: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       user_owns_order_restaurant: {
         Args: { order_id: string }
         Returns: boolean
       }
       valid_delivery_price_bands: { Args: { bands: Json }; Returns: boolean }
+      whatsapp_campaign_claim: {
+        Args: { _store: string }
+        Returns: {
+          campaign_id: string
+          customer_id: string
+          id: number
+          media_type: string
+          message: string
+          name: string
+          phone: string
+          restaurant_id: string
+        }[]
+      }
+      whatsapp_campaign_contacts: {
+        Args: {
+          _page: number
+          _search: string
+          _segment: string
+          _store: string
+        }
+        Returns: {
+          id: string
+          last_order: string
+          name: string
+          phone: string
+          segment: string
+          total_count: number
+        }[]
+      }
+      whatsapp_campaign_history: {
+        Args: { _page: number; _store: string }
+        Returns: {
+          created_at: string
+          failed: number
+          has_image: boolean
+          id: string
+          message: string
+          pending: number
+          sent: number
+          skipped: number
+          title: string
+          total_count: number
+          unknown: number
+        }[]
+      }
+      whatsapp_campaign_recent: {
+        Args: { _phone: string; _store: string }
+        Returns: boolean
+      }
+      whatsapp_campaign_start: {
+        Args: {
+          _contacts: string[]
+          _id: string
+          _media: string
+          _media_type: string
+          _message: string
+          _store: string
+          _title: string
+        }
+        Returns: string
+      }
+      whatsapp_campaign_wake: { Args: { _store: string }; Returns: boolean }
       whatsapp_dispatch_token_valid: {
         Args: { _token: string }
         Returns: boolean

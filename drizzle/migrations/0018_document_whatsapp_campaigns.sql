@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.whatsapp_campaigns IS 'WhatsApp campaigns: event-driven dispatch, max 30 contacts, 72h per-phone interval.';
