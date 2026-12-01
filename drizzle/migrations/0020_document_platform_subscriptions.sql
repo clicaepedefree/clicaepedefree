@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.platform_subscriptions IS 'Store trial and paid subscription state; access derives from platform_access_state.';

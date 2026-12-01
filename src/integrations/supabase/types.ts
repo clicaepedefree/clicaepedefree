@@ -845,6 +845,93 @@ export type Database = {
           },
         ]
       }
+      platform_subscription_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          expires_at: string | null
+          id: string
+          paid_at: string | null
+          pix_code: string | null
+          plan: string
+          provider_id: string | null
+          qr_image: string | null
+          recorded_by: string | null
+          restaurant_id: string | null
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          paid_at?: string | null
+          pix_code?: string | null
+          plan: string
+          provider_id?: string | null
+          qr_image?: string | null
+          recorded_by?: string | null
+          restaurant_id?: string | null
+          source: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          paid_at?: string | null
+          pix_code?: string | null
+          plan?: string
+          provider_id?: string | null
+          qr_image?: string | null
+          recorded_by?: string | null
+          restaurant_id?: string | null
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_subscription_payments_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_subscriptions: {
+        Row: {
+          manual_status: string | null
+          paid_until: string | null
+          plan: string | null
+          restaurant_id: string
+          trial_until: string
+        }
+        ComputedFields: never
+        Insert: {
+          manual_status?: string | null
+          paid_until?: string | null
+          plan?: string | null
+          restaurant_id: string
+          trial_until?: string
+        }
+        Update: {
+          manual_status?: string | null
+          paid_until?: string | null
+          plan?: string | null
+          restaurant_id?: string
+          trial_until?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_subscriptions_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: true
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_addon_groups: {
         Row: {
           addon_group_id: string
@@ -1976,6 +2063,43 @@ export type Database = {
         Returns: Json
       }
       normalize_customer_phone: { Args: { value: string }; Returns: string }
+      platform_access_state: {
+        Args: {
+          _blocked: boolean
+          _paid: string
+          _status: string
+          _trial: string
+        }
+        Returns: string
+      }
+      platform_admin_adjust: {
+        Args: {
+          _actor: string
+          _amount: number
+          _due: string
+          _id: string
+          _plan: string
+          _status: string
+          _store: string
+        }
+        Returns: undefined
+      }
+      platform_confirm_subscription_pix: {
+        Args: { _amount: number; _provider: string }
+        Returns: boolean
+      }
+      platform_reserve_subscription_pix: {
+        Args: { _plan: string; _store: string }
+        Returns: Json
+      }
+      platform_subscription_allows_orders: {
+        Args: { _restaurant: string }
+        Returns: boolean
+      }
+      platform_subscription_report: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       reserve_delivery_checkout_request: {
         Args: { _restaurant_id: string; _token_hash: string }
         Returns: boolean
