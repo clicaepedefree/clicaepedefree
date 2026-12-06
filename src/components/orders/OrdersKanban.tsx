@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { PrintStationDialog } from "./PrintStationDialog";
+import { printStationReceipt, readPrintSettings, savePrintSettings, type PrintSettings } from "@/lib/qz-printing";
 import { ManualOrderDialog } from "@/components/customers/ManualOrderDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -46,6 +48,7 @@ import { cn } from "@/lib/utils";
 
 interface Order {
   id: string;
+  restaurant_id?: string;
   order_number: number | null;
   customer_name: string;
   customer_phone: string;
@@ -83,6 +86,13 @@ const ORDER_COLUMNS: { status: string; title: string; icon: LucideIcon; tone: st
   { status: "completed", title: "Finalizados", icon: CheckCircle, tone: "border-t-emerald-500", empty: "Nenhum pedido finalizado." },
   { status: "cancelled", title: "Cancelados", icon: AlertTriangle, tone: "border-t-rose-500", empty: "Nenhum pedido cancelado." },
 ];
+const escapeReceipt = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, character => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+}[character] ?? character));
+const autoEligibleAt = (order: Order) => {
+  if (order.payment_method === "pix_online" && order.payment_status !== "pago") return 0;
+  return Date.parse(order.pix_paid_at || order.created_at);
+};
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const isDeliveryOrder = (order: Order) => Boolean(order.address?.trim()) || Number(order.delivery_fee) > 0;
 const isCounterOrder = (order: Order) =>
@@ -105,6 +115,9 @@ export function OrdersKanban({ restaurant, storeControl }: OrdersKanbanProps) {
   const [search, setSearch] = useState("");
   const [manualOrderOpen, setManualOrderOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [stationOpen, setStationOpen] = useState(false);
+  const [station, setStation] = useState(() => readPrintSettings(restaurant.id));
+  const [printing, setPrinting] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const openedFrom = useRef<HTMLButtonElement>(null);
 
@@ -138,6 +151,8 @@ export function OrdersKanban({ restaurant, storeControl }: OrdersKanbanProps) {
 
   useEffect(() => {
     setOrders([]);
+    setStation(readPrintSettings(restaurant.id));
+    setStationOpen(false);
     setSelectedId(null);
     setCancelTarget(null);
     setManualOrderOpen(false);
@@ -272,44 +287,95 @@ export function OrdersKanban({ restaurant, storeControl }: OrdersKanbanProps) {
     }
   };
 
-  const generateReceiptHTML = (order: Order) => {
+  const generateReceiptHTML = (order: Order, width = 80) => {
     const orderType = isDeliveryOrder(order) ? "ENTREGA" : isCounterOrder(order) ? "PDV BALCÃO" : "RETIRADA";
     let itemsHTML = "";
-    if (order.items && order.items.length > 0) {
+    if (Array.isArray(order.items) && order.items.length > 0) {
       itemsHTML = order.items
         .map((item: any, index: number) => {
           const productName =
             item.productName || item.product_name || item.name || item.product?.name || `Produto #${index + 1}`;
           const unitPrice = Number(item.unitPrice || item.price || 0);
-          const quantity = item.quantity || 1;
+          const quantity = Number(item.quantity) || 1;
           const itemTotal = unitPrice * quantity;
           let addonsHTML = "";
-          if (item.addons && item.addons.length > 0) {
+          if (Array.isArray(item.addons) && item.addons.length > 0) {
             addonsHTML = item.addons
               .map((addon: any, ai: number) => {
                 const an = addon.option?.name || addon.name || `Adicional ${ai + 1}`;
                 const ap = Number(addon.option?.price || addon.price || 0);
-                return `<div style="margin-left:5mm;display:flex;justify-content:space-between;font-size:10px;"><div>+ ${an}</div><div>R$ ${(ap * quantity).toFixed(2)}</div></div>`;
+                return `<div style="margin-left:5mm;display:flex;justify-content:space-between;font-size:10px;"><div>+ ${escapeReceipt(an)}</div><div>R$ ${(ap * quantity).toFixed(2)}</div></div>`;
               })
               .join("");
           }
-          return `<div style="margin-bottom:1mm;"><div style="display:flex;justify-content:space-between;"><div>${quantity}x ${productName}</div><div>R$ ${itemTotal.toFixed(2)}</div></div>${addonsHTML}</div>`;
+          return `<div style="margin-bottom:1mm;"><div style="display:flex;justify-content:space-between;"><div>${quantity}x ${escapeReceipt(productName)}</div><div>R$ ${itemTotal.toFixed(2)}</div></div>${addonsHTML}</div>`;
         })
         .join("");
     }
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cupom ${formatOrderNumber(order)}</title><style>@page{size:80mm auto;margin:0}*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Courier New',monospace;font-size:12px;line-height:1.2;color:#000;background:#fff;padding:5mm;width:80mm}.tc{text-align:center}.tb{font-weight:bold}.sep{border-top:1px dashed #000;margin:3mm 0}</style></head><body><div class="tc"><div class="tb" style="font-size:14px">${restaurant.name}</div></div><div class="sep"></div><div class="tc"><div class="tb">CUPOM NÃO FISCAL</div><div>Pedido ${formatOrderNumber(order)}</div><div>${format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}</div></div><div class="sep"></div><div class="tc tb">${orderType}</div>${order.customer_name ? `<div><div><strong>Cliente:</strong> ${order.customer_name}</div>${order.customer_phone ? `<div><strong>Telefone:</strong> ${order.customer_phone}</div>` : ""}${orderType === "ENTREGA" && order.address ? `<div><strong>Endereço:</strong> ${order.address}</div>` : ""}</div>` : ""}<div class="sep"></div><div><div class="tb">ITENS:</div>${itemsHTML}</div><div class="sep"></div><div><div style="display:flex;justify-content:space-between"><div>Subtotal:</div><div>R$ ${Number(order.subtotal || 0).toFixed(2)}</div></div>${Number(order.delivery_fee || 0) > 0 ? `<div style="display:flex;justify-content:space-between"><div>Taxa de entrega:</div><div>R$ ${Number(order.delivery_fee).toFixed(2)}</div></div>` : ""}<div class="sep"></div><div style="display:flex;justify-content:space-between" class="tb"><div>TOTAL:</div><div>R$ ${Number(order.total || 0).toFixed(2)}</div></div></div>${order.payment_method ? `<div class="sep"></div><div><strong>Pagamento:</strong> ${formatPaymentMethod(order.payment_method)}</div>` : ""}<div class="sep"></div><div class="tc"><div>Obrigado pela preferência!</div></div></body></html>`;
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cupom ${escapeReceipt(formatOrderNumber(order))}</title><style>@page{margin:0}*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Courier New',monospace;font-size:12px;line-height:1.2;color:#000;background:#fff;padding:3mm;width:${width}mm;overflow-wrap:anywhere}.tc{text-align:center}.tb{font-weight:bold}.sep{border-top:1px dashed #000;margin:3mm 0}</style></head><body><div class="tc"><div class="tb" style="font-size:14px">${escapeReceipt(restaurant.name)}</div></div><div class="sep"></div><div class="tc"><div class="tb">CUPOM NÃO FISCAL</div><div>Pedido ${escapeReceipt(formatOrderNumber(order))}</div><div>${format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}</div></div><div class="sep"></div><div class="tc tb">${orderType}</div>${order.customer_name ? `<div><div><strong>Cliente:</strong> ${escapeReceipt(order.customer_name)}</div>${order.customer_phone ? `<div><strong>Telefone:</strong> ${escapeReceipt(order.customer_phone)}</div>` : ""}${orderType === "ENTREGA" && order.address ? `<div><strong>Endereço:</strong> ${escapeReceipt(order.address)}</div>` : ""}</div>` : ""}<div class="sep"></div><div><div class="tb">ITENS:</div>${itemsHTML}</div><div class="sep"></div><div><div style="display:flex;justify-content:space-between"><div>Subtotal:</div><div>R$ ${Number(order.subtotal || 0).toFixed(2)}</div></div>${Number(order.delivery_fee || 0) > 0 ? `<div style="display:flex;justify-content:space-between"><div>Taxa de entrega:</div><div>R$ ${Number(order.delivery_fee).toFixed(2)}</div></div>` : ""}<div class="sep"></div><div style="display:flex;justify-content:space-between" class="tb"><div>TOTAL:</div><div>R$ ${Number(order.total || 0).toFixed(2)}</div></div></div>${order.payment_method ? `<div class="sep"></div><div><strong>Pagamento:</strong> ${escapeReceipt(formatPaymentMethod(order.payment_method))}</div>` : ""}<div class="sep"></div><div class="tc"><div>Obrigado pela preferência!</div></div></body></html>`;
   };
 
-  const handlePrintReceipt = (order: Order) => {
+  const printWithBrowser = (order: Order) => {
     const w = window.open("", "_blank");
     if (!w) {
-      alert("Permita pop-ups para imprimir.");
+      toast.error("Permita pop-ups para imprimir.");
       return;
     }
-    w.document.write(generateReceiptHTML(order));
+    w.onload = () => setTimeout(() => { if (!w.closed) { w.print(); w.close(); } }, 100);
+    w.document.write(generateReceiptHTML(order, station.width));
     w.document.close();
-    w.onload = () => setTimeout(() => { w.print(); w.close(); }, 100);
   };
+
+  const handlePrintReceipt = async (order: Order) => {
+    if (!station.printer) { printWithBrowser(order); return; }
+    setPrinting(true);
+    try {
+      await printStationReceipt(station, generateReceiptHTML(order, station.width), `Pedido ${formatOrderNumber(order)}`,
+        () => localStorage.setItem(`qz-printed:${restaurant.id}:${order.id}`, "1"));
+      toast.success("Comanda enviada à fila da impressora.");
+    } catch {
+      toast.error("Impressão não confirmada. Verifique a fila antes de reimprimir ou use o navegador.");
+    } finally {
+      setPrinting(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!station.acceptSince && !station.printSince) return;
+    let stopped = false;
+    const pending = orders.filter(order => order.restaurant_id === restaurant.id &&
+      ["new", "preparing"].includes(order.status) && autoEligibleAt(order) > 0);
+    void (async () => {
+      for (const order of [...pending].reverse()) {
+        if (stopped) return;
+        const eligible = autoEligibleAt(order);
+        if (station.acceptSince && eligible >= station.acceptSince && order.status === "new") {
+          let update = supabase.from("orders").update({ status: "preparing" })
+            .eq("restaurant_id", restaurant.id).eq("id", order.id).eq("status", "new");
+          if (order.payment_method === "pix_online") update = update.eq("payment_status", "pago");
+          const { error } = await update;
+          if (error) toast.error("Não foi possível aceitar o pedido automaticamente.", { id: `auto-accept:${order.id}` });
+        }
+        if (stopped || !station.printer || !station.printSince || eligible < station.printSince || !navigator.locks) continue;
+        const marker = `qz-printed:${restaurant.id}:${order.id}`;
+        await navigator.locks.request(marker, { ifAvailable: true }, async lock => {
+          if (!lock || stopped) return;
+          try {
+            if (localStorage.getItem(marker)) return;
+            await printStationReceipt(station, generateReceiptHTML(order, station.width), `Pedido ${formatOrderNumber(order)}`, () => {
+              if (stopped) throw new Error("Estação fechada");
+              localStorage.setItem(marker, "1");
+            });
+          } catch {
+            if (!stopped) toast.error("Impressão automática não confirmada. Confira a fila e reimprima pelo pedido se necessário.", { id: marker });
+          }
+        });
+      }
+    })();
+    return () => { stopped = true; };
+    // The order feed and station preferences define the current automation batch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orders, restaurant.id, station]);
 
   const StatusBadge = ({ status }: { status: string }) => {
     const meta = STATUS_META[status] ?? { label: "Outro status", className: "border-border text-muted-foreground" };
@@ -346,6 +412,9 @@ export function OrdersKanban({ restaurant, storeControl }: OrdersKanbanProps) {
               <RefreshCw className={cn("size-4", refreshing && "animate-spin")} aria-hidden="true" />
             </Button>
             {storeControl}
+            <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => setStationOpen(true)}>
+              <Printer className="size-4" aria-hidden="true" /> Impressão
+            </Button>
             <Button size="sm" className="gap-1.5" onClick={() => setManualOrderOpen(true)}>
               <Plus className="size-4" aria-hidden="true" /> Lançar pedido
             </Button>
@@ -426,6 +495,12 @@ export function OrdersKanban({ restaurant, storeControl }: OrdersKanbanProps) {
           );
         })}
       </div>
+
+      {stationOpen && <PrintStationDialog settings={station} close={() => setStationOpen(false)} save={(settings: PrintSettings) => {
+        savePrintSettings(restaurant.id, settings);
+        setStation(settings);
+        setStationOpen(false);
+      }} />}
 
       <Sheet open={Boolean(selectedOrder)} onOpenChange={open => { if (!open) setSelectedId(null); }}>
         <SheetContent className="flex w-full max-w-none flex-col gap-0 p-0 sm:max-w-xl" onCloseAutoFocus={event => {
@@ -569,9 +644,12 @@ export function OrdersKanban({ restaurant, storeControl }: OrdersKanbanProps) {
                     <SelectItem value="cancelled">Cancelado</SelectItem>
                   </SelectContent>
                 </Select>
-                <Button variant="outline" size="sm" onClick={() => handlePrintReceipt(selectedOrder)}>
-                  <Printer className="h-4 w-4 mr-2" /> Imprimir
+                <Button variant="outline" size="sm" disabled={printing} onClick={() => void handlePrintReceipt(selectedOrder)}>
+                  <Printer className="h-4 w-4 mr-2" /> {printing ? "Enviando..." : "Imprimir"}
                 </Button>
+                {station.printer && <Button variant="ghost" size="sm" disabled={printing} onClick={() => printWithBrowser(selectedOrder)}>
+                  Imprimir pelo navegador
+                </Button>}
                 <div className="flex-1" />
                 {selectedOrder.status !== "completed" && selectedOrder.status !== "cancelled" && (
                   <Button
