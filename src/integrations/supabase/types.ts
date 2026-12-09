@@ -2018,10 +2018,6 @@ export type Database = {
           pix_online_enabled: boolean
         }[]
       }
-      reorder_menu_categories: {
-        Args: { _restaurant_id: string; _previous: string[]; _ordered: string[] }
-        Returns: undefined
-      }
       get_public_restaurant_by_slug: {
         Args: { slug_input: string }
         Returns: {
