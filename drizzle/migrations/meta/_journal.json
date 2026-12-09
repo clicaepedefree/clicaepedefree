@@ -162,6 +162,13 @@
       "when": 1796828400000,
       "tag": "0022_reorder_menu_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796838366304,
+      "tag": "0023_document_category_order",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+COMMENT ON FUNCTION public.reorder_menu_categories(uuid, uuid[], uuid[]) IS 'Saves menu category order atomically for authorized restaurant owners and administrators.';

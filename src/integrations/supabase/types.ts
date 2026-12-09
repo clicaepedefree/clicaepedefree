@@ -2100,6 +2100,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      reorder_menu_categories: {
+        Args: {
+          _ordered: string[]
+          _previous: string[]
+          _restaurant_id: string
+        }
+        Returns: undefined
+      }
       reserve_delivery_checkout_request: {
         Args: { _restaurant_id: string; _token_hash: string }
         Returns: boolean

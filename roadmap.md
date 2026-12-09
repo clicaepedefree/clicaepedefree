@@ -16,3 +16,7 @@
 - [x] Aviso de loja fechada fora do horário
 - [x] Envio automático da fila (notificações de status) disparado na hora
 - [x] Teste real com WhatsApp conectado (link e notificação confirmados pelo usuário)
+
+## Ordem das categorias — PR #37
+- [x] Aplicar a migração 0022 no Lovable Cloud e verificar a função de ordenação e suas permissões.
+- [ ] Solicitar a publicação da atualização.
