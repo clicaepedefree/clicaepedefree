@@ -169,6 +169,13 @@
       "when": 1796838366304,
       "tag": "0023_document_category_order",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796838846367,
+      "tag": "0024_whatsapp_greeting_inactivity",
+      "breakpoints": true
     }
   ]
 }

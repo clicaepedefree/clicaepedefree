@@ -1,6 +1,6 @@
 import { campaignStoreId, dispatchCampaigns, manageCampaigns } from "./campaigns.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.104.1";
-import { cleanText, expandResponse, greeting, incomingPhone, introduction, matchRule, normalize, withinHours, type Rule } from "./rules.ts";
+import { cleanText, expandResponse, formatOperatingHours, greeting, incomingPhone, introduction, isHoursQuestion, matchRule, normalize, withinHours, type Rule } from "./rules.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -185,18 +185,18 @@ async function receive(request: Request, body: Record<string, any>) {
 
   const text = cleanText(incoming.message?.conversation ?? incoming.message?.extendedTextMessage?.text ??
     incoming.message?.imageMessage?.caption ?? incoming.message?.videoMessage?.caption, 2000);
-  if (normalize(text) === "sair") {
-    const optedOut = await client.from("whatsapp_campaign_opt_outs").upsert({
-      restaurant_id: config.restaurant_id, phone: phone.startsWith("+") ? phone : `+${phone}`,
+  const optedOut = normalize(text) === "sair";
+  if (optedOut) {
+    const result = await client.from("whatsapp_campaign_opt_outs").upsert({
+      restaurant_id: config.restaurant_id, phone: `+${phone}`,
     }, { onConflict: "restaurant_id,phone", ignoreDuplicates: true });
-    if (optedOut.error) throw optedOut.error;
-    return reply({ ok: true });
+    if (result.error) throw result.error;
   }
 
   const name = cleanText(incoming.pushName, 100);
-  let message: string | null = null;
-  let cooldown = false;
-  if (config.reply_mode !== "off") {
+  let welcome: string | null = null;
+  let answer: string | null = null;
+  if (!optedOut && config.reply_mode !== "off") {
     const [shop, schedule, contact] = await Promise.all([
       client.from("restaurants").select("name,slug,is_open,is_blocked").eq("id", config.restaurant_id).single(),
       client.from("operating_hours").select("day_of_week,open_time,close_time,is_active").eq("restaurant_id", config.restaurant_id),
@@ -205,27 +205,29 @@ async function receive(request: Request, body: Record<string, any>) {
     if (shop.error || schedule.error || contact.error) throw Error("Falha ao carregar dados do atendimento");
     if (shop.data.is_blocked) return reply({ ok: true });
     const profile = name || contact.data?.profile_name || "";
-    const link = `${httpsBase(env("WHATSAPP_PUBLIC_SITE_URL"))}/cardapio/${encodeURIComponent(shop.data.slug)}`;
-    const prefix = `${greeting(profile)} ${introduction(config.bot_name, shop.data.name)}`;
-    if (!shop.data.is_open || !withinHours(schedule.data)) {
-      message = `${prefix}\nA loja está fechada no momento. Você pode consultar o cardápio aqui: ${link}`;
-      cooldown = true;
-    } else if (config.reply_mode === "welcome") {
-      message = `${prefix}\nConfira nosso cardápio e faça seu pedido: ${link}`;
-      cooldown = true;
-    } else {
+    const isOpen = shop.data.is_open && withinHours(schedule.data);
+    const status = isOpen ? "A loja está aberta agora." : "A loja está fechada no momento.";
+    const askedHours = isHoursQuestion(text);
+    const hours = askedHours ? formatOperatingHours(schedule.data) : "";
+    if (askedHours) answer = hours ? `${status}\n\nHorário de funcionamento (Brasília):\n${hours}` : status;
+
+    if (config.reply_mode === "welcome" || !isOpen) {
+      const link = `${httpsBase(env("WHATSAPP_PUBLIC_SITE_URL"))}/cardapio/${encodeURIComponent(shop.data.slug)}`;
+      const prefix = `${greeting(profile)} ${introduction(config.bot_name, shop.data.name)}`;
+      welcome = `${prefix}\n${answer ?? status}\n\nConfira nosso cardápio: ${link}`;
+    } else if (!askedHours) {
       const rule = matchRule(text, config.keyword_rules as Rule[]);
       if (rule) {
-        cooldown = true;
-        message = `${prefix}\n${expandResponse(rule.response, {
-          nome: profile, loja: shop.data.name, robo: config.bot_name, cardapio: link,
-        })}`;
+        const link = `${httpsBase(env("WHATSAPP_PUBLIC_SITE_URL"))}/cardapio/${encodeURIComponent(shop.data.slug)}`;
+        answer = expandResponse(rule.response, { nome: profile, loja: shop.data.name, robo: config.bot_name, cardapio: link });
       }
     }
   }
-  const queued = await client.rpc("enqueue_whatsapp_reply", {
+  const queued = await client.rpc("enqueue_whatsapp_conversation_reply", {
     _restaurant_id: config.restaurant_id, _phone: phone, _profile_name: name,
-    _event_key: `${phone}:${id}`, _message: message, _cooldown: cooldown,
+    _event_key: `${phone}:${id}`,
+    _received_at: new Date(Number.isFinite(clock) && clock > 0 ? Math.min(clock * 1000, Date.now()) : Date.now()).toISOString(),
+    _welcome: welcome, _reply: answer,
   });
   if (queued.error) throw queued.error;
   return reply({ ok: true });
