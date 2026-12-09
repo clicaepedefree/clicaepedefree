@@ -19,4 +19,4 @@
 
 ## Ordem das categorias — PR #37
 - [x] Aplicar a migração 0022 no Lovable Cloud e verificar a função de ordenação e suas permissões.
-- [ ] Solicitar a publicação da atualização.
+- [x] Solicitar a publicação da atualização.
