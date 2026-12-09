@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { PrintStationDialog } from "./PrintStationDialog";
-import { printStationReceipt, readPrintSettings, savePrintSettings, type PrintSettings } from "@/lib/qz-printing";
+import { Link } from "react-router-dom";
+import { printStationReceipt, readPrintSettings } from "@/lib/qz-printing";
 import { ManualOrderDialog } from "@/components/customers/ManualOrderDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -115,7 +115,6 @@ export function OrdersKanban({ restaurant, storeControl }: OrdersKanbanProps) {
   const [search, setSearch] = useState("");
   const [manualOrderOpen, setManualOrderOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [stationOpen, setStationOpen] = useState(false);
   const [station, setStation] = useState(() => readPrintSettings(restaurant.id));
   const [printing, setPrinting] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -152,7 +151,6 @@ export function OrdersKanban({ restaurant, storeControl }: OrdersKanbanProps) {
   useEffect(() => {
     setOrders([]);
     setStation(readPrintSettings(restaurant.id));
-    setStationOpen(false);
     setSelectedId(null);
     setCancelTarget(null);
     setManualOrderOpen(false);
@@ -188,6 +186,16 @@ export function OrdersKanban({ restaurant, storeControl }: OrdersKanbanProps) {
       clearInterval(pollId);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restaurant.id]);
+
+  useEffect(() => {
+    const reload = () => setStation(readPrintSettings(restaurant.id));
+    window.addEventListener("storage", reload);
+    window.addEventListener("focus", reload);
+    return () => {
+      window.removeEventListener("storage", reload);
+      window.removeEventListener("focus", reload);
+    };
   }, [restaurant.id]);
 
   const fetchOrders = async (restaurantId = restaurant.id) => {
@@ -412,9 +420,9 @@ export function OrdersKanban({ restaurant, storeControl }: OrdersKanbanProps) {
               <RefreshCw className={cn("size-4", refreshing && "animate-spin")} aria-hidden="true" />
             </Button>
             {storeControl}
-            <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => setStationOpen(true)}>
-              <Printer className="size-4" aria-hidden="true" /> Impressão
-            </Button>
+            <Button asChild variant="outline" size="sm"><Link to="/admin/impressoras" className="gap-1.5">
+              <Printer className="size-4" aria-hidden="true" /> Impressoras
+            </Link></Button>
             <Button size="sm" className="gap-1.5" onClick={() => setManualOrderOpen(true)}>
               <Plus className="size-4" aria-hidden="true" /> Lançar pedido
             </Button>
@@ -495,12 +503,6 @@ export function OrdersKanban({ restaurant, storeControl }: OrdersKanbanProps) {
           );
         })}
       </div>
-
-      {stationOpen && <PrintStationDialog settings={station} close={() => setStationOpen(false)} save={(settings: PrintSettings) => {
-        savePrintSettings(restaurant.id, settings);
-        setStation(settings);
-        setStationOpen(false);
-      }} />}
 
       <Sheet open={Boolean(selectedOrder)} onOpenChange={open => { if (!open) setSelectedId(null); }}>
         <SheetContent className="flex w-full max-w-none flex-col gap-0 p-0 sm:max-w-xl" onCloseAutoFocus={event => {

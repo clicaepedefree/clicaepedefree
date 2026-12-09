@@ -1,5 +1,5 @@
-export type PrintSettings = { printer: string; width: 58 | 80; acceptSince: number; printSince: number };
-export const defaultPrintSettings: PrintSettings = { printer: "", width: 80, acceptSince: 0, printSince: 0 };
+export type PrintSettings = { name: string; printer: string; width: 58 | 80; acceptSince: number; printSince: number };
+export const defaultPrintSettings: PrintSettings = { name: "Padrão", printer: "", width: 80, acceptSince: 0, printSince: 0 };
 const key = (store: string) => `qz-station:${store}`;
 
 export function readPrintSettings(store: string): PrintSettings {

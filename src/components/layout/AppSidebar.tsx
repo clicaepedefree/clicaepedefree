@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   BarChart3, ChevronDown, Clock, CreditCard, FileText, FolderOpen, House, List, MapPin,
-  Megaphone, MessageCircle, Package, Plus, ReceiptText, Settings, ShoppingBag, Sparkles, Store, Users, Wallet, X,
+  Megaphone, MessageCircle, Package, Plus, Printer, ReceiptText, Settings, ShoppingBag, Sparkles, Store, Users, Wallet, X,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ const items: (Page | Group)[] = [
     { title: "Métricas", value: "analytics", icon: BarChart3, path: "/admin/analytics" },
   ] },
   { title: "Loja", value: "store", icon: Store, pages: [
+    { title: "Impressoras", value: "printers", icon: Printer, path: "/admin/impressoras" },
     { title: "Configurações", value: "settings", icon: Settings, path: "/admin/settings" },
     { title: "Dados da loja", value: "profile", icon: Store, path: "/admin/settings?tab=profile" },
     { title: "Horário de funcionamento", value: "hours", icon: Clock, path: "/admin/settings?tab=hours" },

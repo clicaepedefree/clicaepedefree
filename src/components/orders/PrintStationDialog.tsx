@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { listStationPrinters, printStationReceipt, type PrintSettings } from "@/lib/qz-printing";
 
-export function PrintStationDialog({ settings, save, close }: {
-  settings: PrintSettings; save: (settings: PrintSettings) => void; close: () => void;
+export function PrintStationDialog({ settings, save, close, onConnection }: {
+  settings: PrintSettings; save: (settings: PrintSettings) => void; close: () => void; onConnection: (connected: boolean) => void;
 }) {
   const [draft, setDraft] = useState(settings);
   const [printers, setPrinters] = useState<string[]>(settings.printer ? [settings.printer] : []);
@@ -21,27 +21,32 @@ export function PrintStationDialog({ settings, save, close }: {
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    try { save(draft); }
+    try { save({ ...draft, name: draft.name.trim() || "Padrão" }); }
     catch { setFailed(true); setMessage("Não foi possível salvar as preferências neste navegador."); }
   };
 
   return <Dialog open onOpenChange={open => { if (!open && !busy) close(); }}>
-    <DialogContent>
+    <DialogContent className="max-h-[90dvh] max-w-[min(94vw,32rem)] overflow-y-auto">
       <DialogHeader>
-        <DialogTitle>Impressão e aceite</DialogTitle>
+        <DialogTitle>Configurar impressora</DialogTitle>
         <DialogDescription>As preferências valem para este navegador. Mantenha o Gestor de Pedidos aberto para executar as automações.</DialogDescription>
       </DialogHeader>
       <form className="space-y-4" onSubmit={submit}>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" disabled={busy} onClick={() => void run(async () => {
-            const found = await listStationPrinters();
+            const found = await listStationPrinters().catch(error => { onConnection(false); throw error; });
+            onConnection(true);
             setPrinters(found);
             if (!found.includes(draft.printer)) setDraft(previous => ({ ...previous, printer: "", printSince: 0 }));
             setMessage(found.length ? "QZ Tray conectado." : "Nenhuma impressora encontrada.");
           })}>Buscar impressoras</Button>
           <a href="https://qz.io/download/" target="_blank" rel="noopener noreferrer" className="text-sm underline">Baixar QZ Tray</a>
         </div>
-        <label className="block text-sm font-medium">Impressora
+        <label className="block text-sm font-medium">Nome de identificação
+          <input className="mt-1 block h-10 w-full rounded border bg-background px-2" required maxLength={80}
+            value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} />
+        </label>
+        <label className="block text-sm font-medium">Dispositivo (QZ Tray)
           <select className="mt-1 block h-10 w-full rounded border bg-background px-2" value={draft.printer}
             onChange={event => setDraft({ ...draft, printer: event.target.value, printSince: event.target.value ? draft.printSince : 0 })}>
             <option value="">Usar impressão do navegador</option>
