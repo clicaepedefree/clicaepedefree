@@ -80,7 +80,8 @@ export function useMenuData(slug: string | undefined) {
           .from('categories')
           .select('id, name, display_order')
           .eq('restaurant_id', restaurant.id)
-          .order('display_order', { ascending: true }),
+          .order('display_order', { ascending: true })
+          .order('id', { ascending: true }),
         supabase
           .from('products')
           .select('id, name, description, price, category_id, image_url, is_active, is_featured, display_order')
