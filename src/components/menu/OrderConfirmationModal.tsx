@@ -175,7 +175,7 @@ export function OrderConfirmationModal({ open, onOpenChange, cart, products, res
   }
 
   return <Dialog open={open} onOpenChange={value => { if (!sending) onOpenChange(value); }}>
-    <DialogContent className="max-w-[95vw] sm:max-w-2xl h-[90dvh] p-0 gap-0 flex flex-col" aria-describedby="checkout-description">
+    <DialogContent className="menu-mobile-panel flex flex-col gap-0 overflow-hidden p-0" aria-describedby="checkout-description">
       <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b shrink-0">
         <DialogTitle className="text-lg break-words">Seu pedido · {restaurant?.name}</DialogTitle>
         <DialogDescription id="checkout-description">{step === 1 ? 'Qual é o seu telefone?' : step === 2 ? 'Confirme seus dados' : 'Revise seu pedido'}</DialogDescription>
@@ -288,7 +288,8 @@ export function OrderConfirmationModal({ open, onOpenChange, cart, products, res
         </>}
         {!deliveryEnabled && !pickupEnabled && <p role="alert" className="text-destructive">Esta loja não oferece entrega nem retirada no momento.</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <div className="flex flex-col sm:flex-row gap-2 border-t pt-4">
+      </div>
+        <div className="flex shrink-0 flex-col gap-2 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:px-6">
           <Button variant="outline" disabled={sending || quoting} className="sm:flex-1" onClick={() => {
             if (step === 1) onOpenChange(false); else { setStep(step - 1); setError(''); }
           }}>{step === 1 ? 'Continuar comprando' : <><ArrowLeft className="h-4 w-4 mr-2" />Voltar</>}</Button>
@@ -299,7 +300,6 @@ export function OrderConfirmationModal({ open, onOpenChange, cart, products, res
             {sending ? 'Registrando...' : quoting ? 'Calculando entrega...' : step === 3 ? (payment === 'pix_online' ? 'Finalizar e pagar com Pix' : 'Finalizar pedido') : step === 2 && orderType === 'delivery' && usesDistance ? 'Confirmar e calcular entrega' : 'Continuar'}
           </Button>
         </div>
-      </div>
     </DialogContent>
   </Dialog>;
 }

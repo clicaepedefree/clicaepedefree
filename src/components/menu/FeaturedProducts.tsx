@@ -1,4 +1,4 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { numberToCurrency } from "@/components/ui/currency-input";
 import { Star } from "lucide-react";
@@ -29,29 +29,27 @@ export function FeaturedProducts({ products, cart, onProductClick }: FeaturedPro
   }
 
   return (
-    <div className="mb-8">
-      <div className="flex items-center gap-2 mb-4">
-        <Star className="h-6 w-6 text-yellow-500 fill-yellow-500" />
-        <h2 className="text-2xl font-bold">Destaques</h2>
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <h2 className="text-lg font-bold">Destaques</h2>
       </div>
       
-      <div className="overflow-x-auto pb-4 -mx-4 px-4 scrollbar-hide">
-        <div className="flex gap-4" style={{ minWidth: 'min-content' }}>
+      <div className="overflow-x-auto pb-2">
+        <div className="flex gap-3" style={{ minWidth: 'min-content' }}>
           {featuredProducts.map((product) => {
             const totalQuantity = Object.entries(cart)
               .filter(([key]) => key.startsWith(product.id))
               .reduce((sum, [, item]) => sum + item.quantity, 0);
 
             return (
-              <Card 
+              <button type="button"
                 key={product.id}
-                className="overflow-hidden cursor-pointer hover:shadow-lg transition-shadow flex-shrink-0"
-                style={{ width: '280px' }}
+                className="w-40 shrink-0 self-stretch overflow-hidden rounded-xl border bg-card text-left shadow-sm transition-shadow hover:shadow-md sm:w-52"
                 onClick={() => onProductClick(product)}
               >
                 <CardContent className="p-0">
                   {product.image_url && (
-                    <div className="relative w-full h-48">
+                    <div className="relative w-full aspect-square">
                       <img
                         src={product.image_url}
                         alt={product.name}
@@ -71,20 +69,20 @@ export function FeaturedProducts({ products, cart, onProductClick }: FeaturedPro
                     </div>
                   )}
                   
-                  <div className="p-4 space-y-2">
-                    <h3 className="font-semibold text-lg line-clamp-1">{product.name}</h3>
+                  <div className="p-3 space-y-1">
+                    <h3 className="font-semibold text-sm line-clamp-1">{product.name}</h3>
                     {product.description && (
                       <p className="text-muted-foreground text-sm line-clamp-2">{product.description}</p>
                     )}
                     
                     <div className="pt-2">
-                      <span className="text-xl font-bold text-primary">
+                      <span className="text-base font-bold text-primary">
                         R$ {numberToCurrency(product.price)}
                       </span>
                     </div>
                   </div>
                 </CardContent>
-              </Card>
+              </button>
             );
           })}
         </div>
