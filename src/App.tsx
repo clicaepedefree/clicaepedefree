@@ -15,6 +15,7 @@ const Login = lazy(() => import("./pages/Login"));
 const Signup = lazy(() => import("./pages/Signup"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Orders = lazy(() => import("./pages/Orders"));
+const Printers = lazy(() => import("./pages/Printers"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Analytics = lazy(() => import("./pages/Analytics"));
 const Reports = lazy(() => import("./pages/Reports"));
@@ -69,6 +70,7 @@ const App = () => (
             <Route element={<SubscriptionGate />}>
               <Route path="/admin" element={<Dashboard />} />
               <Route path="/admin/orders" element={<Orders />} />
+              <Route path="/admin/impressoras" element={<Printers />} />
               <Route path="/admin/settings" element={<Settings />} />
               <Route path="/admin/analytics" element={<Analytics />} />
               <Route path="/admin/reports" element={<Reports />} />

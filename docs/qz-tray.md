@@ -1,7 +1,7 @@
 # Impressão com QZ Tray
 
 1. Instale e abra o [QZ Tray](https://qz.io/download/) no computador Windows que vai imprimir e instale o driver da impressora. Ajuste a largura do papel no driver.
-2. Abra **Gestor de Pedidos → Impressão → Buscar impressoras**. Autorize a conexão quando solicitado.
+2. Abra **Loja → Impressoras → Configurar impressora → Buscar impressoras**. Autorize a conexão quando solicitado.
 3. Selecione a impressora e a largura (58 ou 80 mm), use **Imprimir teste** e salve.
 4. Ative **Aceitar novos pedidos automaticamente**, **Imprimir novos pedidos automaticamente** ou ambas. Mantenha o Gestor de Pedidos aberto. Use uma estação de impressão automática por loja. A configuração é salva por navegador e por loja.
 5. No pedido, use **Imprimir** para reenviar pelo QZ Tray, ou **Imprimir pelo navegador**. Confira a fila de impressão antes de reenviar uma comanda quando o resultado da tentativa for incerto.
