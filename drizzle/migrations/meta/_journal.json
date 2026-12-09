@@ -148,6 +148,13 @@
       "when": 1796173200001,
       "tag": "0020_document_platform_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796783009935,
+      "tag": "0021_restrict_restaurant_image_listing",
+      "breakpoints": true
     }
   ]
 }
