@@ -173,11 +173,26 @@ export function ProductAddonSelector({ product, open, onOpenChange, onAddToCart,
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] p-0 gap-0 flex flex-col">
+      <DialogContent className={pointOfSale ? "max-w-2xl max-h-[90vh] p-0 gap-0 flex flex-col" :
+        "menu-mobile-panel flex flex-col gap-0 overflow-hidden p-0 [&>button:last-child]:rounded-full [&>button:last-child]:bg-white [&>button:last-child]:p-2"}>
+        {pointOfSale && (
         <DialogHeader className="px-6 pt-5 pb-3 text-left pr-12">
           <DialogTitle>{pointOfSale ? 'Adicionais do produto' : 'Detalhes do item'}</DialogTitle>
           <DialogDescription>{product.name} · R$ {numberToCurrency(product.price)}</DialogDescription>
-        </DialogHeader>
+        </DialogHeader>)}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+        {!pointOfSale && <>
+          {product.image_url && (
+            <img src={product.image_url} alt="" className="menu-product-photo w-full object-cover" />
+          )}
+          <DialogHeader className={`relative rounded-t-2xl bg-background px-4 pb-4 pr-14 text-left sm:px-6 ${product.image_url ? "-mt-3 pt-4" : "pt-6"}`}>
+            <DialogTitle>{product.name}</DialogTitle>
+            <DialogDescription className="space-y-2">
+              {product.description && <span className="block">{product.description}</span>}
+              <span className="block text-base font-semibold text-foreground">R$ {numberToCurrency(product.price)}</span>
+            </DialogDescription>
+          </DialogHeader>
+        </>}
         {addons.isError ? (
           <div className="space-y-3 px-6 pb-6">
             <p role="alert" className="text-sm text-destructive">Não foi possível carregar os adicionais.</p>
@@ -189,23 +204,7 @@ export function ProductAddonSelector({ product, open, onOpenChange, onAddToCart,
           </div>
         ) : (
           <>
-            <div className="overflow-y-auto flex-1 p-6">
-              {!pointOfSale && product.image_url && (
-                <div className="w-full mb-4">
-                  <img 
-                    src={product.image_url} 
-                    alt={product.name}
-                    className="w-full h-64 object-cover rounded-lg"
-                  />
-                </div>
-              )}
-
-              {!pointOfSale && product.description && (
-                <p className="text-sm text-muted-foreground mb-6">
-                  {product.description}
-                </p>
-              )}
-
+            <div className={pointOfSale ? "px-6 pb-6" : "space-y-4 border-t px-4 py-4 sm:px-6"}>
               {pointOfSale && addonOptions.length > 0 && (
                 <div className="mb-4 space-y-1">
                   <Label htmlFor="addon-search">Buscar adicional</Label>
@@ -222,12 +221,13 @@ export function ProductAddonSelector({ product, open, onOpenChange, onAddToCart,
                   if (options.length === 0) return null;
 
                   return (
-                    <div key={group.id} className="space-y-2">
-                      <div className="flex items-center justify-between">
+                    <div key={group.id} className={pointOfSale ? "space-y-2" : "overflow-hidden rounded-lg border bg-card"}>
+                      <div className={pointOfSale ? "flex items-center justify-between" : "flex flex-wrap items-center justify-between gap-2 bg-muted p-3"}>
                         <h3 className="font-semibold">
                           {group.name}
                           {group.is_required && (
-                            <span className="text-destructive ml-1">*</span>
+                            pointOfSale ? <span className="ml-1 text-destructive">*</span> :
+                              <span className="ml-2 rounded bg-slate-800 px-1.5 py-0.5 text-xs text-white">Obrigatório</span>
                           )}
                         </h3>
                         {(group.selection_type === 'multiple' || group.selection_type === 'fractional_highest' || group.selection_type === 'fractional_average') && (
@@ -255,7 +255,7 @@ export function ProductAddonSelector({ product, open, onOpenChange, onAddToCart,
                           onValueChange={(value) => handleOptionChange(group.id, value, group)}
                         >
                           {options.map((option) => (
-                            <div key={option.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-accent">
+                            <div key={option.id} className="flex min-h-11 items-center justify-between gap-2 border-b px-3 py-2 last:border-0 hover:bg-accent">
                               <div className="flex items-center space-x-2 flex-1">
                                 <RadioGroupItem value={option.id} id={option.id} />
                                 <div className="flex-1">
@@ -280,7 +280,7 @@ export function ProductAddonSelector({ product, open, onOpenChange, onAddToCart,
                       ) : (
                         <div className="space-y-2">
                           {options.map((option) => (
-                            <div key={option.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-accent">
+                            <div key={option.id} className="flex min-h-11 items-center justify-between gap-2 border-b px-3 py-2 last:border-0 hover:bg-accent">
                               <div className="flex items-center space-x-2 flex-1">
                                 <Checkbox
                                   id={option.id}
@@ -332,7 +332,11 @@ export function ProductAddonSelector({ product, open, onOpenChange, onAddToCart,
               </div>
             </div>
 
-            <div className="border-t bg-background p-4 flex items-center justify-between gap-4">
+          </>
+        )}
+        </div>
+        {addons.isSuccess && (
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t bg-background px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:gap-4 sm:px-4">
               <div className="flex items-center gap-2 bg-muted rounded-lg p-1">
                 <Button
                   variant="ghost"
@@ -343,7 +347,7 @@ export function ProductAddonSelector({ product, open, onOpenChange, onAddToCart,
                 >
                   -
                 </Button>
-                <span className="w-12 text-center font-medium">{quantity}</span>
+                <span className="w-6 text-center font-medium sm:w-9">{quantity}</span>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -359,15 +363,14 @@ export function ProductAddonSelector({ product, open, onOpenChange, onAddToCart,
               <Button
                 onClick={handleAddToCart}
                 disabled={!isValidSelection()}
-                className="flex-1 h-12 text-base font-semibold bg-[#4BA3C3] hover:bg-[#3d8aa8] text-white"
+                className="h-12 min-w-0 flex-1 justify-between gap-1 bg-slate-900 px-2 text-sm font-semibold text-white hover:bg-slate-800 sm:px-4"
               >
-                Adicionar R$ {(calculateTotalPrice() * quantity).toLocaleString('pt-BR', { 
+                <span>Adicionar</span><span>R$ {(calculateTotalPrice() * quantity).toLocaleString('pt-BR', {
                   minimumFractionDigits: 2, 
                   maximumFractionDigits: 2 
-                })}
+                })}</span>
               </Button>
             </div>
-          </>
         )}
       </DialogContent>
     </Dialog>

@@ -1,4 +1,4 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { numberToCurrency } from "@/components/ui/currency-input";
 
@@ -27,8 +27,8 @@ export function ProductCard({ product, cart, onProductClick, onRemoveFromCart }:
     .reduce((sum, [, item]) => sum + item.quantity, 0);
 
   return (
-    <Card 
-      className="overflow-hidden cursor-pointer hover:shadow-lg transition-shadow"
+    <button type="button"
+      className="w-full overflow-hidden rounded-xl border bg-card text-left shadow-sm transition-shadow hover:shadow-md"
       onClick={() => onProductClick(product)}
     >
       <CardContent className="p-4">
@@ -36,7 +36,7 @@ export function ProductCard({ product, cart, onProductClick, onRemoveFromCart }:
           <div className="flex-1 min-w-0">
             <h3 className="font-semibold text-base mb-1">{product.name}</h3>
             {product.description && (
-              <p className="text-muted-foreground text-xs line-clamp-2 mb-2">{product.description}</p>
+              <p className="text-muted-foreground text-sm line-clamp-2 mb-2">{product.description}</p>
             )}
             <span className="text-lg font-bold text-primary">
               R$ {numberToCurrency(product.price)}
@@ -62,6 +62,6 @@ export function ProductCard({ product, cart, onProductClick, onRemoveFromCart }:
           )}
         </div>
       </CardContent>
-    </Card>
+    </button>
   );
 }
