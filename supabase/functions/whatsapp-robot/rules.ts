@@ -47,7 +47,29 @@ const saoPaulo = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Sao_Paulo", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
 
-export function withinHours(hours: { day_of_week: number; open_time: string; close_time: string; is_active: boolean }[], date = new Date()) {
+type OperatingHours = { day_of_week: number; open_time: string; close_time: string; is_active: boolean };
+
+export function isHoursQuestion(text: string) {
+  return /\b(?:horarios? (?:de funcionamento|de atendimento|da loja)|(?:qual|qual e|quais|quais sao|quero saber) (?:o |os )?horarios?|(?:aberto|aberta|fechado|fechada) agora|(?:esta|ta|estao|tao|fica) (?:aberto|aberta|abertos|abertas|fechado|fechada)|(?:que|qual) horas? (?:abre|fecha|abrem|fecham)|(?:quando|ate que horas) (?:abre|fecha|abrem|fecham|funciona)|(?:voces|a loja) (?:abrem|abre|fecham|fecha|funciona|funcionam) (?:hoje|agora|amanha))\b/.test(normalize(text)) ||
+    /^(?:horarios?|funcionamento|aberto|aberta|abertos|abertas|fechado|fechada|abre hoje|abrem hoje|fecha hoje)$/.test(normalize(text));
+}
+
+export function formatOperatingHours(rows: OperatingHours[]) {
+  if (!rows.length) return "";
+  const days = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+  return days.map((name, index) => {
+    const ranges = rows.filter(row => row.is_active && row.day_of_week === index)
+      .sort((a, b) => a.open_time.localeCompare(b.open_time))
+      .map(row => {
+        const open = row.open_time.slice(0, 5);
+        const close = row.close_time.slice(0, 5);
+        return `${open} às ${close}${close < open ? " do dia seguinte" : ""}`;
+      });
+    return `${name}: ${ranges.join(", ") || "fechado"}`;
+  }).join("\n");
+}
+
+export function withinHours(hours: OperatingHours[], date = new Date()) {
   if (hours.length === 0) return true;
   const parts = Object.fromEntries(saoPaulo.formatToParts(date).map(part => [part.type, part.value]));
   const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.weekday);

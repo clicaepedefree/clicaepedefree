@@ -179,7 +179,7 @@ function RobotSettings({ restaurantId }: { restaurantId: string }) {
                     </Label>
                   ))}
                 </RadioGroup>
-                {draft.mode !== "off" && <p className="text-xs text-muted-foreground">Fora do horário, o robô informa que a loja está fechada.</p>}
+                {draft.mode !== "off" && <p className="text-xs text-muted-foreground">A saudação com o link volta após 6 horas sem mensagens do cliente. O robô também responde a perguntas sobre o funcionamento da loja.</p>}
               </fieldset>
               <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
                 <div>
