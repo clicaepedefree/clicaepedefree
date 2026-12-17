@@ -1,3 +1,4 @@
+import { UberDirect } from "./UberDirect";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
@@ -556,6 +557,11 @@ export function OrdersKanban({ restaurant, storeControl }: OrdersKanbanProps) {
                       )}
                     </div>
                   </div>
+
+                  {import.meta.env.VITE_UBER_DIRECT === "true" && selectedOrder.address &&
+                    selectedOrder.payment_method === "pix_online" && (
+                      <UberDirect key={selectedOrder.id} order={selectedOrder.id} freight={Number(selectedOrder.delivery_fee || 0)} />
+                    )}
 
                   {/* Itens */}
                   <div className="space-y-2">
