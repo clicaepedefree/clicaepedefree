@@ -1,3 +1,4 @@
+import { renderLanding } from "./scripts/landing.mjs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
@@ -20,6 +21,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
+    { name: "render-landing", apply: "build", closeBundle: renderLanding },
     mcpPlugin(),
     mode === 'development' &&
     componentTagger(),

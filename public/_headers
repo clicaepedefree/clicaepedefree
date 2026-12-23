@@ -1,0 +1,18 @@
+/admin
+  X-Robots-Tag: noindex
+/admin/*
+  X-Robots-Tag: noindex
+/super-admin
+  X-Robots-Tag: noindex
+/super-admin/*
+  X-Robots-Tag: noindex
+/entrar
+  X-Robots-Tag: noindex
+/criar-conta
+  X-Robots-Tag: noindex
+/app.html
+  X-Robots-Tag: noindex
+/cadastro-pendente
+  X-Robots-Tag: noindex
+/.lovable/oauth/consent
+  X-Robots-Tag: noindex
