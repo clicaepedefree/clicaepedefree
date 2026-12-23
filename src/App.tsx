@@ -19,6 +19,7 @@ const Printers = lazy(() => import("./pages/Printers"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Analytics = lazy(() => import("./pages/Analytics"));
 const Reports = lazy(() => import("./pages/Reports"));
+const MetaOAuthReturn = lazy(() => import("./pages/MetaOAuthReturn"));
 const Marketing = lazy(() => import("./pages/Marketing"));
 const WhatsAppRobot = lazy(() => import("./pages/WhatsAppRobot"));
 const WhatsAppCampaigns = lazy(() => import("./pages/WhatsAppCampaigns"));
@@ -66,6 +67,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/cardapio/:slug" element={<Menu />} />
             <Route path="/criar-conta" element={<Signup />} />
+            <Route path="/oauth/meta/return" element={<MetaOAuthReturn />} />
             <Route path="/entrar" element={<Login />} />
             <Route element={<SubscriptionGate />}>
               <Route path="/admin" element={<Dashboard />} />

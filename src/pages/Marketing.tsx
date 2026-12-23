@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { MetaConnection, MetaCampaigns } from "@/components/marketing/MetaIntegration";
 import { AdPreview, CTA_LABELS } from "@/components/marketing/AdPreview";
 
 interface Product { id: string; name: string; description: string | null; price: number; image_url: string | null }
@@ -40,13 +41,13 @@ export default function Marketing() {
   const [budget, setBudget] = useState("20");
   const [days, setDays] = useState("7");
   const [city, setCity] = useState("");
-  const [radius, setRadius] = useState("5");
+  const [radius, setRadius] = useState("17");
   const [ageMin, setAgeMin] = useState("18");
   const [ageMax, setAgeMax] = useState("65");
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const menuUrl = restaurant?.slug ? `${window.location.origin}/cardapio/${restaurant.slug}` : "";
+  const menuUrl = restaurant?.slug ? `https://clicaepedefree.lovable.app/cardapio/${restaurant.slug}` : "";
 
   const loadDrafts = async () => {
     if (!restaurant?.id) return;
@@ -115,7 +116,7 @@ export default function Marketing() {
       objective,
       daily_budget_cents: Math.round(budgetNum * 100),
       duration_days: daysNum,
-      targeting: { city: city.trim(), radius_km: Number(radius) || 5, age_min: Number(ageMin) || 18, age_max: Number(ageMax) || 65 },
+      targeting: { city: city.trim(), radius_km: Number(radius) || 17, age_min: Number(ageMin) || 18, age_max: Number(ageMax) || 65 },
       headline: headline.trim().slice(0, 80),
       primary_text: primaryText.trim().slice(0, 1000),
       cta,
@@ -139,21 +140,7 @@ export default function Marketing() {
   return (
     <AppShell restaurant={restaurant} onLogout={logout} title="Marketing com IA" subtitle="Anúncios no Facebook e Instagram com seus pratos">
       <div className="space-y-6">
-        <Card>
-          <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center"><Facebook className="h-5 w-5" /></div>
-              <div>
-                <p className="font-semibold">Conta Meta (Facebook e Instagram)</p>
-                <p className="text-sm text-muted-foreground">Status: <Badge variant="secondary">Não conectada</Badge></p>
-              </div>
-            </div>
-            <div className="text-right">
-              <Button disabled>Conectar conta Meta</Button>
-              <p className="text-xs text-muted-foreground mt-1">Disponível em breve</p>
-            </div>
-          </CardContent>
-        </Card>
+        <MetaConnection store={restaurant.id} />
 
         <Tabs defaultValue="create">
           <TabsList>
@@ -236,7 +223,7 @@ export default function Marketing() {
                     <div><Label>Orçamento diário (R$)</Label><Input inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} /></div>
                     <div><Label>Duração (dias)</Label><Input type="number" min={1} max={90} value={days} onChange={(e) => setDays(e.target.value)} /></div>
                     <div><Label>Cidade</Label><Input placeholder="Ex.: São Paulo" value={city} onChange={(e) => setCity(e.target.value)} /></div>
-                    <div><Label>Raio (km)</Label><Input type="number" min={1} max={80} value={radius} onChange={(e) => setRadius(e.target.value)} /></div>
+                    <div><Label>Raio (km)</Label><Input type="number" min={17} max={80} value={radius} onChange={(e) => setRadius(e.target.value)} /></div>
                     <div><Label>Idade mínima</Label><Input type="number" min={18} max={65} value={ageMin} onChange={(e) => setAgeMin(e.target.value)} /></div>
                     <div><Label>Idade máxima</Label><Input type="number" min={18} max={65} value={ageMax} onChange={(e) => setAgeMax(e.target.value)} /></div>
                     <div className="sm:col-span-2 rounded-lg bg-muted p-3 text-sm">
@@ -276,11 +263,7 @@ export default function Marketing() {
           </TabsContent>
 
           <TabsContent value="results" className="mt-4">
-            <Card><CardContent className="flex flex-col items-center text-center gap-2 p-10">
-              <BarChart3 className="h-8 w-8 text-muted-foreground" />
-              <p className="font-semibold">Conecte sua conta Meta para ver resultados</p>
-              <p className="text-sm text-muted-foreground max-w-md">Investimento, impressões, cliques, CPC e CTR aparecerão aqui com dados reais das suas campanhas.</p>
-            </CardContent></Card>
+            <MetaCampaigns store={restaurant.id} drafts={drafts} />
           </TabsContent>
         </Tabs>
       </div>

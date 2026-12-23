@@ -31,8 +31,8 @@
 - [x] Solicitar a publicação da atualização.
 
 ## Tráfego pago — Meta individual por loja
-- [ ] Implementar autorização individual, tokens protegidos e confirmação de ativos.
-- [ ] Implementar criação pausada idempotente, controles manuais e resultados com cache.
-- [ ] Implementar revogação/exclusão e roteiro de aceite; validar com testes simulados.
-- [ ] Validar OAuth e campanha pausada na Meta real; aguarda credenciais e configuração do aplicativo Meta.
+- [x] Implementar autorização individual, tokens protegidos e confirmação de ativos.
+- [x] Implementar criação pausada idempotente, controles manuais e resultados com cache; primeira etapa Facebook Feed / Tráfego. Instagram e Pixel ficam fora desta etapa.
+- [x] Implementar revogação/exclusão e roteiro de aceite; regras e tela validadas com testes simulados.
+- [ ] Validar OAuth e campanha pausada na Meta real; credenciais salvas; aguarda publicação da tela, cadastro do redirect oficial e teste com a conta administradora.
 - [ ] Liberar para lojistas externos; aguarda verificação e App Review da Meta.
