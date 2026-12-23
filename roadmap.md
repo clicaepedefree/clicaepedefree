@@ -1,4 +1,8 @@
 # Customer CRM
+## Preços de produtos
+- [x] Adicionar valores opcionais de “A partir de” e preço anterior, preservando cobrança e dados.
+- [x] Exibir no cadastro, na lista, nos destaques e nos detalhes do cardápio; testes de regras e telas com requisições simuladas aprovados.
+
 ## Migração para Supabase externo
 - [ ] Confirmar o projeto de destino e acesso autorizado; aguardando identificação da conexão externa pelo proprietário.
 - [ ] Restaurar a exportação completa com contas e transferir os arquivos; aguardando exportação em More → Database → Manage → Settings → Export data e download dos arquivos em More → Storage.

@@ -1,3 +1,4 @@
+import { ProductPrice } from "@/components/menu/ProductPrice";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +26,8 @@ interface AddonOption {
   name: string;
   description?: string;
   price: number;
+  starting_price?: number | null;
+  previous_price?: number | null;
 }
 
 export interface AddonSelection {
@@ -189,7 +192,7 @@ export function ProductAddonSelector({ product, open, onOpenChange, onAddToCart,
             <DialogTitle>{product.name}</DialogTitle>
             <DialogDescription className="space-y-2">
               {product.description && <span className="block">{product.description}</span>}
-              <span className="block text-base font-semibold text-foreground">R$ {numberToCurrency(product.price)}</span>
+              <span className="block text-base font-semibold text-foreground"><ProductPrice product={product} /></span>
             </DialogDescription>
           </DialogHeader>
         </>}

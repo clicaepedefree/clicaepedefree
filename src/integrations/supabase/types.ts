@@ -977,8 +977,10 @@ export type Database = {
           is_active: boolean | null
           is_featured: boolean | null
           name: string
+          previous_price: number | null
           price: number
           restaurant_id: string
+          starting_price: number | null
           updated_at: string
         }
         ComputedFields: never
@@ -992,8 +994,10 @@ export type Database = {
           is_active?: boolean | null
           is_featured?: boolean | null
           name: string
+          previous_price?: number | null
           price: number
           restaurant_id: string
+          starting_price?: number | null
           updated_at?: string
         }
         Update: {
@@ -1006,8 +1010,10 @@ export type Database = {
           is_active?: boolean | null
           is_featured?: boolean | null
           name?: string
+          previous_price?: number | null
           price?: number
           restaurant_id?: string
+          starting_price?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -1501,6 +1507,8 @@ export type Database = {
       whatsapp_robot_contacts: {
         Row: {
           last_auto_reply_at: string | null
+          last_inbound_at: string | null
+          last_inbound_event_key: string | null
           phone: string
           profile_name: string
           restaurant_id: string
@@ -1508,12 +1516,16 @@ export type Database = {
         ComputedFields: never
         Insert: {
           last_auto_reply_at?: string | null
+          last_inbound_at?: string | null
+          last_inbound_event_key?: string | null
           phone: string
           profile_name?: string
           restaurant_id: string
         }
         Update: {
           last_auto_reply_at?: string | null
+          last_inbound_at?: string | null
+          last_inbound_event_key?: string | null
           phone?: string
           profile_name?: string
           restaurant_id?: string
@@ -1983,6 +1995,18 @@ export type Database = {
           >
         }
         Returns: number
+      }
+      enqueue_whatsapp_conversation_reply: {
+        Args: {
+          _event_key: string
+          _phone: string
+          _profile_name: string
+          _received_at: string
+          _reply: string
+          _restaurant_id: string
+          _welcome: string
+        }
+        Returns: boolean
       }
       enqueue_whatsapp_reply: {
         Args: {

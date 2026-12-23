@@ -1,3 +1,5 @@
+import { validateDisplayPrices } from "@/lib/product-pricing";
+import { ProductPrice } from "@/components/menu/ProductPrice";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -31,6 +33,8 @@ interface Product {
   name: string;
   description: string;
   price: number;
+  starting_price?: number | null;
+  previous_price?: number | null;
   category_id: string;
   image_url?: string;
   is_active: boolean;
@@ -79,6 +83,8 @@ export function ProductManager({ restaurant }: ProductManagerProps) {
     name: "",
     description: "",
     price: "",
+    starting_price: "",
+    previous_price: "",
     category_id: "",
     image_url: "",
     is_active: true,
@@ -155,6 +161,8 @@ export function ProductManager({ restaurant }: ProductManagerProps) {
       name: "",
       description: "",
       price: "",
+      starting_price: "",
+      previous_price: "",
       category_id: "",
       image_url: "",
       is_active: true,
@@ -183,6 +191,8 @@ export function ProductManager({ restaurant }: ProductManagerProps) {
       name: product.name,
       description: product.description || "",
       price: numberToCurrency(product.price),
+      starting_price: product.starting_price == null ? "" : numberToCurrency(product.starting_price),
+      previous_price: product.previous_price == null ? "" : numberToCurrency(product.previous_price),
       category_id: product.category_id,
       image_url: product.image_url || "",
       is_active: Boolean(product.is_active),
@@ -236,6 +246,8 @@ export function ProductManager({ restaurant }: ProductManagerProps) {
       name: formData.name.trim(),
       description: formData.description || null,
       price: currencyToNumber(formData.price),
+      starting_price: formData.starting_price ? currencyToNumber(formData.starting_price) : null,
+      previous_price: formData.previous_price ? currencyToNumber(formData.previous_price) : null,
       category_id: formData.category_id,
       image_url: formData.image_url || null,
       is_active: formData.is_active,
@@ -243,6 +255,12 @@ export function ProductManager({ restaurant }: ProductManagerProps) {
       display_order: Math.max(0, Number.parseInt(formData.display_order, 10) || 0),
       restaurant_id: restaurant.id,
     };
+    const priceError = validateDisplayPrices(payload);
+    if (priceError) {
+      setEditorTab("info");
+      toast({ title: priceError, variant: "destructive" });
+      return;
+    }
     setSaving(true);
     let productSaved = false;
     try {
@@ -443,7 +461,7 @@ export function ProductManager({ restaurant }: ProductManagerProps) {
                 <TableCell>{productImage(product, "size-12")}</TableCell>
                 <TableCell><button type="button" className="text-left font-semibold hover:underline" onClick={() => openEditDialog(product)}>{product.name}</button></TableCell>
                 <TableCell><Badge variant="secondary">{getCategoryName(product.category_id)}</Badge></TableCell>
-                <TableCell className="whitespace-nowrap font-semibold tabular-nums">R$ {numberToCurrency(product.price)}</TableCell>
+                <TableCell className="whitespace-nowrap font-semibold tabular-nums"><ProductPrice product={product} /></TableCell>
                 <TableCell>{productSwitch(product, "is_active")}</TableCell><TableCell>{productSwitch(product, "is_featured")}</TableCell>
                 <TableCell>{productActions(product)}</TableCell>
               </TableRow>
@@ -457,7 +475,7 @@ export function ProductManager({ restaurant }: ProductManagerProps) {
                 <CardContent className="space-y-3 p-4">
                   <div className="flex flex-wrap justify-between gap-2">
                     <button type="button" className="text-left font-semibold hover:underline" onClick={() => openEditDialog(product)}>{product.name}</button>
-                    <span className="font-semibold text-primary">R$ {numberToCurrency(product.price)}</span>
+                    <span className="font-semibold text-primary"><ProductPrice product={product} /></span>
                   </div>
                   <Badge variant="secondary">{getCategoryName(product.category_id)}</Badge>
                   <div className="flex flex-wrap justify-between gap-2 text-xs">
@@ -519,6 +537,24 @@ export function ProductManager({ restaurant }: ProductManagerProps) {
                     <div className="space-y-1">
                       <Label htmlFor="product-price">Preço *</Label>
                       <CurrencyInput id="product-price" value={formData.price} onChange={price => setFormData(previous => ({ ...previous, price }))} />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="product-previous-price">Preço anterior (opcional)</Label>
+                      <CurrencyInput id="product-previous-price" value={formData.previous_price}
+                        onChange={previous_price => setFormData(previous => ({ ...previous, previous_price }))} />
+                      <p className="text-xs text-muted-foreground">Aparece riscado nas promoções. Deixe vazio para remover.</p>
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="product-starting-price">A partir de (opcional)</Label>
+                      <CurrencyInput id="product-starting-price" value={formData.starting_price}
+                        onChange={starting_price => setFormData(previous => ({ ...previous, starting_price }))} />
+                      <p className="text-xs text-muted-foreground">Valor anunciado para itens com opções. Não é somado ao preço e aos complementos.</p>
+                    </div>
+                    <div className="rounded-lg border bg-muted/30 p-3 sm:col-span-2">
+                      <p className="mb-1 text-xs text-muted-foreground">Preço no cardápio digital</p>
+                      <ProductPrice product={{ price: currencyToNumber(formData.price),
+                        starting_price: formData.starting_price ? currencyToNumber(formData.starting_price) : null,
+                        previous_price: formData.previous_price ? currencyToNumber(formData.previous_price) : null }} />
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="product-display-order">Ordem de exibição</Label>

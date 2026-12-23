@@ -1,0 +1,4 @@
+ALTER TABLE public.products ADD COLUMN starting_price numeric DEFAULT NULL, ADD COLUMN previous_price numeric DEFAULT NULL;
+ALTER TABLE public.products ADD CONSTRAINT products_starting_price_valid CHECK (starting_price IS NULL OR (starting_price > 0 AND starting_price < 'Infinity'::numeric)), ADD CONSTRAINT products_previous_price_valid CHECK (previous_price IS NULL OR (previous_price > COALESCE(starting_price, price) AND previous_price < 'Infinity'::numeric));
+COMMENT ON COLUMN public.products.starting_price IS 'Optional advertised starting price; never added to order totals.';
+COMMENT ON COLUMN public.products.previous_price IS 'Optional crossed-out promotional price; never charged.';

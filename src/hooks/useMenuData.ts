@@ -25,6 +25,8 @@ interface Product {
   name: string;
   description: string;
   price: number;
+  starting_price?: number | null;
+  previous_price?: number | null;
   category_id: string;
   image_url?: string;
   is_active: boolean;
@@ -84,7 +86,7 @@ export function useMenuData(slug: string | undefined) {
           .order('id', { ascending: true }),
         supabase
           .from('products')
-          .select('id, name, description, price, category_id, image_url, is_active, is_featured, display_order')
+          .select('id, name, description, price, starting_price, previous_price, category_id, image_url, is_active, is_featured, display_order')
           .eq('restaurant_id', restaurant.id)
           .eq('is_active', true)
           .order('display_order', { ascending: true })

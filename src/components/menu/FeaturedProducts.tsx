@@ -1,6 +1,6 @@
+import { ProductPrice } from "@/components/menu/ProductPrice";
 import { CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { numberToCurrency } from "@/components/ui/currency-input";
 import { Star } from "lucide-react";
 
 interface Product {
@@ -8,6 +8,8 @@ interface Product {
   name: string;
   description: string;
   price: number;
+  starting_price?: number | null;
+  previous_price?: number | null;
   category_id: string;
   image_url?: string;
   is_active: boolean;
@@ -77,7 +79,7 @@ export function FeaturedProducts({ products, cart, onProductClick }: FeaturedPro
                     
                     <div className="pt-2">
                       <span className="text-base font-bold text-primary">
-                        R$ {numberToCurrency(product.price)}
+                        <ProductPrice product={product} />
                       </span>
                     </div>
                   </div>

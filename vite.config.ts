@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
-    { name: "render-landing", apply: "build", closeBundle: renderLanding },
+    { name: "render-landing", apply: "build" as const, closeBundle: renderLanding },
     mcpPlugin(),
     mode === 'development' &&
     componentTagger(),

@@ -23,6 +23,8 @@ interface Product {
   name: string;
   description: string;
   price: number;
+  starting_price?: number | null;
+  previous_price?: number | null;
   category_id: string;
   image_url?: string;
   is_active: boolean;

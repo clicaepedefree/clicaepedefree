@@ -1,12 +1,14 @@
+import { ProductPrice } from "@/components/menu/ProductPrice";
 import { CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { numberToCurrency } from "@/components/ui/currency-input";
 
 interface Product {
   id: string;
   name: string;
   description: string;
   price: number;
+  starting_price?: number | null;
+  previous_price?: number | null;
   category_id: string;
   image_url?: string;
   is_active: boolean;
@@ -39,7 +41,7 @@ export function ProductCard({ product, cart, onProductClick, onRemoveFromCart }:
               <p className="text-muted-foreground text-sm line-clamp-2 mb-2">{product.description}</p>
             )}
             <span className="text-lg font-bold text-primary">
-              R$ {numberToCurrency(product.price)}
+              <ProductPrice product={product} />
             </span>
           </div>
           
