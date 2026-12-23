@@ -1,4 +1,9 @@
 # Customer CRM
+## Migração para Supabase externo
+- [ ] Confirmar o projeto de destino e acesso autorizado; aguardando identificação da conexão externa pelo proprietário.
+- [ ] Restaurar a exportação completa com contas e transferir os arquivos; aguardando exportação em More → Database → Manage → Settings → Export data e download dos arquivos em More → Storage.
+- [ ] Implantar as funções, reconfigurar segredos, integrações e chamadas internas, validar os fluxos e só então trocar a conexão do aplicativo; aguardando destino acessível e dados restaurados. Preservar o serviço atual até a validação.
+
 - [x] Central customer registry, tenant protection, order linking and historical backfill.
 - [x] Customer list, filters, profile, editing and purchase history.
 - [x] Manual order entry with customer search and inline registration.
