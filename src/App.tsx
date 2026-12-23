@@ -5,9 +5,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense } from "react";
 
-// Eagerly loaded (landing + menu are entry points)
+// Keep the restaurant checkout out of the marketing page bundle.
 import Index from "./pages/Index";
-import Menu from "./pages/Menu";
+const Menu = lazy(() => import("./pages/Menu"));
 
 // Lazy loaded admin pages - only fetched when user navigates to them
 const SubscriptionGate = lazy(() => import("./components/billing/SubscriptionGate"));

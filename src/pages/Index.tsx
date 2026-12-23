@@ -1,6 +1,6 @@
 import { Check, ChevronDown, ClipboardList, CreditCard, Gift, Link2, MessageCircle, Package, Send, ShoppingBag, Store, TicketPercent, Truck, Users, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
-import logo from "@/assets/clic-logo.png";
+import logo from "@/assets/logo.png";
 import menuImage from "@/assets/landing-cardapio.webp";
 import financeImage from "@/assets/mockup-financeiro.png";
 import dashboardImage from "@/assets/landing-painel.webp";
@@ -56,8 +56,8 @@ function ExampleChat() {
 
 function SignupLink({ placement }: { placement: string }) {
   return (
-    <Link className="lp-button lp-primary" to="/criar-conta" onClick={() => trackLandingEvent("cta_signup_click", placement)}>
-      Começar teste grátis
+    <Link reloadDocument className="lp-button lp-primary" to="/criar-conta" onClick={() => trackLandingEvent("cta_signup_click", placement)}>
+      Testar grátis por 10 dias
     </Link>
   );
 }
@@ -77,14 +77,14 @@ const Index = () => (
       <div className="lp-wrap lp-header-inner">
         <a className="lp-brand" href="#inicio">
           <img src={logo} width="38" height="38" alt="" />
-          Clica e Pede
+          Cardápio Fácil
         </a>
         <nav aria-label="Navegação principal">
           <a href="#como-funciona">Como funciona</a>
           <a href="#recursos">Recursos</a>
           <a href="#planos">Planos</a>
         </nav>
-        <Link className="lp-login" to="/entrar">Entrar</Link>
+        <Link reloadDocument className="lp-login" to="/entrar">Entrar</Link>
       </div>
     </header>
 
@@ -93,13 +93,13 @@ const Index = () => (
         <div className="lp-wrap lp-hero-grid">
           <div className="lp-hero-copy">
             <p className="lp-kicker"><ShoppingBag size={17} aria-hidden="true" /> Sistema para delivery e balcão</p>
-            <h1 id="landing-title">Do primeiro pedido <em>à próxima compra.</em></h1>
-            <p className="lp-lead">Venda pelo seu cardápio digital com Pix online, automatize o atendimento no WhatsApp e organize delivery, balcão, estoque e finanças em um só sistema.</p>
+            <h1 id="landing-title">Cardápio digital para <em>vender pelo WhatsApp</em></h1>
+            <p className="lp-lead">Compartilhe um link. Seu cliente escolhe os itens e adicionais pelo celular, sem baixar app. O pedido chega organizado no painel da loja.</p>
             <div className="lp-actions">
               <SignupLink placement="hero" />
               <a className="lp-hero-demo" href="#como-funciona">Ver como funciona</a>
             </div>
-            <p className="lp-offer"><strong>10 dias grátis.</strong> Depois, R$ 39,90/mês ou R$ 199/ano.</p>
+            <p className="lp-offer"><strong>10 dias grátis.</strong> Depois, R$ 39,90/mês ou R$&nbsp;199/ano.</p>
           </div>
           <figure className="lp-hero-product">
             <div className="lp-product-frame">
@@ -116,7 +116,7 @@ const Index = () => (
 
       <section className="lp-section lp-wrap" id="como-funciona">
         <header className="lp-section-heading">
-          <h2>Seu cliente pede e pode pagar pelo celular</h2>
+          <h2>Como receber seu primeiro pedido em 3 passos</h2>
           <p>Coloque o link na bio ou mande no WhatsApp. O cliente vê fotos e preços, escolhe os adicionais e pode pagar por Pix online ao finalizar.</p>
         </header>
         <div className="lp-steps">
@@ -209,13 +209,13 @@ const Index = () => (
           <article className="lp-plan">
             <h3>Mensal</h3>
             <p className="lp-price">R$ 39,90 <span>/ mês</span></p>
-            <p>Pagamento mensal.</p>
+            <p>Pague mês a mês após o teste.</p>
             <SignupLink placement="mensal" />
           </article>
           <article className="lp-plan lp-plan-annual">
             <h3>Anual</h3>
             <p className="lp-price">R$ 199 <span>/ ano</span></p>
-            <p>Economize R$ 279,80 em 12 meses.</p>
+            <p>Equivale a R$ 16,58 por mês. Economize R$ 279,80 em relação a 12 mensalidades.</p>
             <SignupLink placement="anual" />
           </article>
         </div>
@@ -241,7 +241,7 @@ const Index = () => (
 
       <section className="lp-final">
         <div className="lp-wrap">
-          <h2>Veja como funciona na sua loja</h2>
+          <h2>Crie seu cardápio e faça um pedido de teste</h2>
           <p>Prepare seu cardápio e faça o primeiro pedido de teste.</p>
           <SignupLink placement="final" />
         </div>
@@ -252,15 +252,16 @@ const Index = () => (
       <div className="lp-wrap lp-footer-inner">
         <a href="#inicio" className="lp-brand">
           <img src={logo} width="38" height="38" alt="" />
-          Clica e Pede
+          Cardápio Fácil
         </a>
+        <span>Um produto da Clica e Pede</span>
         <a href="mailto:comercial@clicaepede.online">comercial@clicaepede.online</a>
       </div>
     </footer>
 
-    <a href={QUESTIONS_WHATSAPP_URL} className="lp-whatsapp" target="_blank" rel="noopener noreferrer"
+    <a href={QUESTIONS_WHATSAPP_URL} aria-label="Dúvidas no WhatsApp" className="lp-whatsapp" target="_blank" rel="noopener noreferrer"
       onClick={() => trackLandingEvent("cta_whatsapp_click", "flutuante")}>
-      <MessageCircle size={20} aria-hidden="true" /> Dúvidas no WhatsApp
+      <MessageCircle size={20} aria-hidden="true" /> <span>Dúvidas no WhatsApp</span>
     </a>
   </div>
 );

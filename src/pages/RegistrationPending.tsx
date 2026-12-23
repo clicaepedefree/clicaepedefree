@@ -14,7 +14,7 @@ export default function RegistrationPending() {
     <div className="min-h-screen bg-gradient-hero flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="flex items-center gap-2 mb-8 text-primary-foreground">
-          <Link to="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+          <Link reloadDocument to="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
             <ArrowLeft className="h-5 w-5" />
             <span>Voltar para o início</span>
           </Link>
