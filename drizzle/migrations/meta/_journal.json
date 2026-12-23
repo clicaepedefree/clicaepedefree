@@ -183,6 +183,13 @@
       "when": 1798035217113,
       "tag": "0025_product_display_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798040309719,
+      "tag": "0026_meta_individual_store_integration",
+      "breakpoints": true
     }
   ]
 }

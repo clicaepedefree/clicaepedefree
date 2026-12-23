@@ -29,3 +29,10 @@
 ## Ordem das categorias — PR #37
 - [x] Aplicar a migração 0022 no Lovable Cloud e verificar a função de ordenação e suas permissões.
 - [x] Solicitar a publicação da atualização.
+
+## Tráfego pago — Meta individual por loja
+- [ ] Implementar autorização individual, tokens protegidos e confirmação de ativos.
+- [ ] Implementar criação pausada idempotente, controles manuais e resultados com cache.
+- [ ] Implementar revogação/exclusão e roteiro de aceite; validar com testes simulados.
+- [ ] Validar OAuth e campanha pausada na Meta real; aguarda credenciais e configuração do aplicativo Meta.
+- [ ] Liberar para lojistas externos; aguarda verificação e App Review da Meta.

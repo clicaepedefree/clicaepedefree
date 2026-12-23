@@ -471,6 +471,230 @@ export type Database = {
           },
         ]
       }
+      meta_audit_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          restaurant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          restaurant_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          restaurant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_audit_logs_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meta_campaign_jobs: {
+        Row: {
+          account_id: string
+          created_at: string
+          draft_id: string
+          id: string
+          inflight: string | null
+          lease_until: string | null
+          page_id: string
+          restaurant_id: string
+          snapshot: NonNullable<Json>
+          status: string
+          steps: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          created_at?: string
+          draft_id: string
+          id?: string
+          inflight?: string | null
+          lease_until?: string | null
+          page_id: string
+          restaurant_id: string
+          snapshot: NonNullable<Json>
+          status?: string
+          steps?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          draft_id?: string
+          id?: string
+          inflight?: string | null
+          lease_until?: string | null
+          page_id?: string
+          restaurant_id?: string
+          snapshot?: NonNullable<Json>
+          status?: string
+          steps?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_campaign_jobs_draft_id_fkey"
+            columns: ["draft_id"]
+            isOneToOne: false
+            referencedRelation: "ad_drafts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meta_campaign_jobs_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meta_connections: {
+        Row: {
+          account_id: string | null
+          assets: NonNullable<Json>
+          currency: string | null
+          expires_at: string | null
+          meta_user_id: string
+          page_id: string | null
+          restaurant_id: string
+          timezone_name: string | null
+          token_ciphertext: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          assets?: NonNullable<Json>
+          currency?: string | null
+          expires_at?: string | null
+          meta_user_id: string
+          page_id?: string | null
+          restaurant_id: string
+          timezone_name?: string | null
+          token_ciphertext: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string | null
+          assets?: NonNullable<Json>
+          currency?: string | null
+          expires_at?: string | null
+          meta_user_id?: string
+          page_id?: string | null
+          restaurant_id?: string
+          timezone_name?: string | null
+          token_ciphertext?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_connections_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: true
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meta_deletion_receipts: {
+        Row: {
+          completed_at: string
+          confirmation_code: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string
+          confirmation_code?: string
+        }
+        Update: {
+          completed_at?: string
+          confirmation_code?: string
+        }
+        Relationships: []
+      }
+      meta_insights_cache: {
+        Row: {
+          fetched_at: string
+          job_id: string
+          result: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          fetched_at?: string
+          job_id: string
+          result: NonNullable<Json>
+        }
+        Update: {
+          fetched_at?: string
+          job_id?: string
+          result?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_insights_cache_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "meta_campaign_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meta_oauth_states: {
+        Row: {
+          expires_at: string
+          restaurant_id: string
+          state_hash: string
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          restaurant_id: string
+          state_hash: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          expires_at?: string
+          restaurant_id?: string
+          state_hash?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_oauth_states_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       operating_hours: {
         Row: {
           close_time: string
@@ -2085,6 +2309,45 @@ export type Database = {
           is_owner?: boolean
         }
         Returns: Json
+      }
+      meta_claim_job: {
+        Args: { _id: string; _store: string }
+        Returns: {
+          account_id: string
+          created_at: string
+          draft_id: string
+          id: string
+          inflight: string | null
+          lease_until: string | null
+          page_id: string
+          restaurant_id: string
+          snapshot: NonNullable<Json>
+          status: string
+          steps: NonNullable<Json>
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "meta_campaign_jobs"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      meta_consume_oauth_state: {
+        Args: { _hash: string }
+        Returns: {
+          expires_at: string
+          restaurant_id: string
+          state_hash: string
+          used_at: string | null
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "meta_oauth_states"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       normalize_customer_phone: { Args: { value: string }; Returns: string }
       platform_access_state: {
