@@ -1,267 +1,736 @@
-import { Check, ChevronDown, ClipboardList, CreditCard, Gift, Link2, MessageCircle, Package, Send, ShoppingBag, Store, TicketPercent, Truck, Users, Wallet } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  ArrowRight,
+  Bike,
+  ChartColumn,
+  Check,
+  ChevronDown,
+  ClipboardList,
+  Gift,
+  Link2,
+  MessageCircle,
+  Minus,
+  Plus,
+  Printer,
+  QrCode,
+  Send,
+  ShoppingBag,
+  Smartphone,
+  Store,
+  TicketPercent,
+  Users,
+  X,
+} from "lucide-react";
+import campaign from "@/assets/mockup-disparo.png";
 import { Link } from "react-router-dom";
 import logo from "@/assets/cardapio-facil-logo.png.asset.json";
 import menuImage from "@/assets/landing-cardapio.webp";
 import financeImage from "@/assets/mockup-financeiro.png";
 import dashboardImage from "@/assets/landing-painel.webp";
 import { trackLandingEvent } from "@/lib/landing-analytics";
-import { QUESTIONS_WHATSAPP_URL, SPECIALIST_WHATSAPP_URL } from "@/lib/signup-cta";
+import {
+  QUESTIONS_WHATSAPP_URL,
+  SPECIALIST_WHATSAPP_URL,
+} from "@/lib/signup-cta";
 import "./landing.css";
-
-const steps = [
-  { icon: Store, title: "Monte seu cardápio", description: "Cadastre seus produtos, fotos, preços e adicionais. Atualize tudo pelo painel." },
-  { icon: Link2, title: "Compartilhe seu link", description: "Envie pelo WhatsApp ou coloque na bio do Instagram. O cliente escolhe e faz o pedido pelo navegador." },
-  { icon: ClipboardList, title: "Acompanhe cada pedido", description: "Veja o que entrou, o que está em preparo e o que saiu para entrega. Lance pedidos de balcão no mesmo painel." },
-];
-
-const retention = [
-  { icon: Users, title: "CRM automatizado", description: "Use o histórico de compras para identificar clientes que deixaram de pedir e automatizar ações de recuperação." },
-  { icon: Send, title: "Disparos de WhatsApp", description: "Envie comunicados e ofertas com foto para contatos autorizados. Escolha clientes ativos, em risco ou inativos e acompanhe o resultado." },
-  { icon: Gift, title: "Programa de fidelidade", description: "Recompense quem compra com frequência e dê um motivo para o cliente escolher sua loja de novo." },
-  { icon: TicketPercent, title: "Cupons de desconto", description: "Crie uma oferta para incentivar o primeiro pedido ou convidar quem está há um tempo sem comprar." },
-];
-
-const upcoming = [
-  { icon: Truck, title: "Cadastro de entregadores" },
-  { icon: CreditCard, title: "Integração com Mercado Pago" },
-  { icon: Wallet, title: "Controle de caixa" },
-];
-
 const questions = [
-  { question: "O que posso fazer durante os 10 dias grátis?", answer: "Monte seu cardápio, compartilhe o link e faça um pedido de teste. No painel, experimente o fluxo do delivery e o lançamento de uma venda no balcão." },
-  { question: "O que acontece depois do teste?", answer: "Para continuar usando o sistema após os 10 dias, escolha o plano mensal de R$ 39,90 ou o anual de R$ 199." },
-  { question: "Meu cliente precisa baixar um aplicativo?", answer: "O cliente abre o link no navegador do celular, escolhe os itens e faz o pedido pelo cardápio." },
-  { question: "O cliente pode pagar por Pix no cardápio?", answer: "Sim. Com o Pix online configurado, o cliente pode escolher essa forma de pagamento ao finalizar o pedido." },
-  { question: "O que o robô de WhatsApp faz?", answer: "Com o WhatsApp da loja conectado, o robô pode enviar o link do cardápio, informar que a loja está fechada e notificar o cliente sobre mudanças no status do pedido, conforme sua configuração." },
-  { question: "Posso lançar pedidos que chegam pelo WhatsApp ou no balcão?", answer: "Sim. No Gestor de Pedidos, use Lançar pedido para registrar uma venda de delivery ou de PDV balcão. Na venda de balcão, o nome e o telefone do cliente são opcionais." },
-  { question: "Posso cobrar taxas diferentes conforme a área de entrega?", answer: "Sim. A loja pode configurar a cobrança por bairro ou por faixas de distância em quilômetros." },
-  { question: "Posso escolher quem recebe uma promoção?", answer: "Sim. Nos disparos de WhatsApp, filtre pela última compra e selecione até 30 contatos autorizados por campanha. O histórico mostra o resultado do envio e quem responde SAIR deixa de receber campanhas." },
+  {
+    question: "O que posso fazer durante os 10 dias grátis?",
+    answer:
+      "Monte seu cardápio, compartilhe o link e faça um pedido de teste. No painel, experimente o fluxo do delivery e o lançamento de uma venda no balcão.",
+  },
+  {
+    question: "O que acontece depois do teste?",
+    answer:
+      "Para continuar usando o sistema após os 10 dias, escolha o plano mensal de R$ 39,90 ou o anual de R$ 199.",
+  },
+  {
+    question: "Meu cliente precisa baixar um aplicativo?",
+    answer:
+      "O cliente abre o link no navegador do celular, escolhe os itens e faz o pedido pelo cardápio.",
+  },
+  {
+    question: "O cliente pode pagar por Pix no cardápio?",
+    answer:
+      "Sim. Com o Pix online configurado, o cliente pode escolher essa forma de pagamento ao finalizar o pedido.",
+  },
+  {
+    question: "O que o robô de WhatsApp faz?",
+    answer:
+      "Com o WhatsApp da loja conectado, o robô pode enviar o link do cardápio, informar que a loja está fechada e notificar o cliente sobre mudanças no status do pedido, conforme sua configuração.",
+  },
+  {
+    question: "Posso lançar pedidos que chegam pelo WhatsApp ou no balcão?",
+    answer:
+      "Sim. No Gestor de Pedidos, use Lançar pedido para registrar uma venda de delivery ou de PDV balcão. Na venda de balcão, o nome e o telefone do cliente são opcionais.",
+  },
+  {
+    question: "Posso cobrar taxas diferentes conforme a área de entrega?",
+    answer:
+      "Sim. A loja pode configurar a cobrança por bairro ou por faixas de distância em quilômetros.",
+  },
+  {
+    question: "Posso escolher quem recebe uma promoção?",
+    answer:
+      "Sim. Nos disparos de WhatsApp, filtre pela última compra e selecione até 30 contatos autorizados por campanha. O histórico mostra o resultado do envio e quem responde SAIR deixa de receber campanhas.",
+  },
 ];
 
-function ExampleChat() {
+function Brand() {
+  const [fallback, setFallback] = useState(false);
   return (
-    <figure className="lp-chat">
-      <div className="lp-chat-header"><MessageCircle size={21} aria-hidden="true" /><strong>WhatsApp da loja</strong></div>
-      <div className="lp-chat-messages">
-        <p className="lp-chat-customer">Oi, vocês têm cardápio?</p>
-        <p>Olá, Marina! Aqui está o cardápio para você escolher e fazer seu pedido.</p>
-        <p className="lp-chat-customer">Acabei de pedir!</p>
-        <p>Seu pedido já está em preparo.</p>
-        <p>Seu pedido saiu para entrega.</p>
-      </div>
-      <figcaption>Exemplo de atendimento e avisos automáticos</figcaption>
-    </figure>
+    <a className="brand" href="#inicio" aria-label="Cardápio Fácil">
+      {fallback ? (
+        <>
+          <img src="/favicon.png" alt="" />
+          Cardápio Fácil
+        </>
+      ) : (
+        <img
+          className="wordmark"
+          src={logo.url}
+          alt="Cardápio Fácil"
+          onError={() => setFallback(true)}
+        />
+      )}
+    </a>
   );
 }
 
-function SignupLink({ placement }: { placement: string }) {
+function Signup({
+  place,
+  text = "Testar grátis por 10 dias",
+}: {
+  place: string;
+  text?: string;
+}) {
   return (
-    <Link reloadDocument className="lp-button lp-primary" to="/criar-conta" onClick={() => trackLandingEvent("cta_signup_click", placement)}>
-      Testar grátis por 10 dias
+    <Link
+      reloadDocument
+      to="/criar-conta"
+      className="lp-primary"
+      onClick={() => trackLandingEvent("cta_signup_click", place)}
+    >
+      {text}
     </Link>
   );
 }
 
-function SpecialistLink({ placement }: { placement: string }) {
+function Devices() {
   return (
-    <a className="lp-button lp-secondary" href={SPECIALIST_WHATSAPP_URL} target="_blank" rel="noopener noreferrer"
-      onClick={() => trackLandingEvent("cta_whatsapp_click", placement)}>
-      <MessageCircle size={18} aria-hidden="true" /> Falar com especialista
-    </a>
+    <div className="devices">
+      <img
+        src={dashboardImage}
+        fetchPriority="high"
+        alt="Painel de vendas do Cardápio Fácil"
+      />
+      <div className="receipt">
+        <Printer size={22} />
+        Pedido #142
+        <hr />
+        1× X-Burger
+        <br />
+        1× Batata
+        <br />
+        <b>Pix recebido</b>
+        <QrCode size={42} />
+      </div>
+      <img src={financeImage} alt="Gestão financeira" />
+      <img src={menuImage} alt="Cardápio digital no celular" />
+    </div>
   );
 }
 
-const Index = () => (
-  <div className="lp" id="inicio">
-    <header className="lp-header">
-      <div className="lp-wrap lp-header-inner">
-        <a className="lp-brand" href="#inicio">
-          <img src={logo.url} alt="Cardápio Fácil" />
-        </a>
-        <nav aria-label="Navegação principal">
-          <a href="#como-funciona">Como funciona</a>
-          <a href="#recursos">Recursos</a>
-          <a href="#planos">Planos</a>
-        </nav>
-        <Link reloadDocument className="lp-login" to="/entrar">Entrar</Link>
-      </div>
-    </header>
+const examples = [
+  [
+    "Olá! Posso ver o cardápio?",
+    "Claro! Escolha seu lanche e os adicionais pelo link abaixo 👇",
+    "Ver cardápio",
+    "Pronto, acabei de pedir!",
+  ],
+  [
+    "Meu pedido já saiu?",
+    "Seu pedido #142 está em preparo. 🍔",
+    "Pedido #142 saiu para entrega! 🛵",
+    "Obrigada pelo aviso!",
+  ],
+];
 
-    <main>
-      <section className="lp-hero" aria-labelledby="landing-title">
-        <div className="lp-wrap lp-hero-grid">
-          <div className="lp-hero-copy">
-            <p className="lp-kicker"><ShoppingBag size={17} aria-hidden="true" /> Sistema para delivery e balcão</p>
-            <h1 id="landing-title">Cardápio digital para <em>vender pelo WhatsApp</em></h1>
-            <p className="lp-lead">Compartilhe um link. Seu cliente escolhe os itens e adicionais pelo celular, sem baixar app. O pedido chega organizado no painel da loja.</p>
-            <div className="lp-actions">
-              <SignupLink placement="hero" />
-              <a className="lp-hero-demo" href="#como-funciona">Ver como funciona</a>
-            </div>
-            <p className="lp-offer"><strong>10 dias grátis.</strong> Depois, R$ 39,90/mês ou R$&nbsp;199/ano.</p>
-          </div>
-          <figure className="lp-hero-product">
-            <div className="lp-product-frame">
-              <img className="lp-hero-menu" src={menuImage} alt="Cardápio no celular com fotos, preços e categorias dos produtos" width="500" height="1017" fetchPriority="high" />
-            </div>
-            <figcaption>O cardápio que seus clientes abrem no celular</figcaption>
-          </figure>
+function Chat({ index }: { index: number }) {
+  return (
+    <div className="chat">
+      <header>
+        <Store />
+        Burger da Vila<small>online</small>
+      </header>
+      {examples[index].map((msg, i) => (
+        <div key={msg} className={i === 0 || i === 3 ? "sent" : ""}>
+          {msg}
+          <small>19:0{i}</small>
         </div>
-      </section>
+      ))}
+    </div>
+  );
+}
 
-      <aside className="lp-proof">
-        <div className="lp-wrap"><Store size={23} aria-hidden="true" /><p><strong>Mais de 1.500 lojas cadastradas</strong> no Cardápio Fácil</p></div>
-      </aside>
+function Demo() {
+  const [open, setOpen] = useState(false);
+  const [qty, setQty] = useState(1);
+  const [extra, setExtra] = useState(false);
+  const [done, setDone] = useState(false);
+  return (
+    <div className="demo">
+      {!open ? (
+        <>
+          <img
+            loading="lazy"
+            src={menuImage}
+            alt="Exemplo de loja com fotos, categorias e preços"
+          />
+          <button
+            className="soft"
+            onClick={() => {
+              setOpen(true);
+              trackLandingEvent("demo_start", "cardapio");
+            }}
+          >
+            Simular um pedido <ArrowRight />
+          </button>
+        </>
+      ) : (
+        <div className="sample">
+          <button
+            aria-label="Fechar simulação"
+            onClick={() => {
+              setOpen(false);
+              setDone(false);
+              setExtra(false);
+              setQty(1);
+            }}
+          >
+            <X />
+          </button>
+          <small>Simulação • Nenhum pedido será enviado</small>
+          {done ? (
+            <>
+              <Check />
+              <h3>Pedido em preparo</h3>
+              <p>
+                {qty} × X-Burger {extra ? "com bacon" : ""}
+              </p>
+              <Signup place="demo" />
+            </>
+          ) : (
+            <>
+              <h3>X-Burger</h3>
+              <p>Pão brioche, hambúrguer e queijo • R$ 22,00</p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={extra}
+                  onChange={(e) => setExtra(e.target.checked)}
+                />{" "}
+                Bacon (+ R$ 4,00 por lanche)
+              </label>
+              <div>
+                <button
+                  disabled={qty === 1}
+                  aria-label="Diminuir"
+                  onClick={() => setQty(qty - 1)}
+                >
+                  <Minus />
+                </button>
+                {qty}
+                <button aria-label="Aumentar" onClick={() => setQty(qty + 1)}>
+                  <Plus />
+                </button>
+              </div>
+              <button
+                className="lp-primary"
+                onClick={() => {
+                  setDone(true);
+                  trackLandingEvent("demo_complete", "cardapio");
+                }}
+              >
+                Simular pedido • R$ {qty * (extra ? 26 : 22)},00
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
-      <section className="lp-section lp-wrap" id="como-funciona">
-        <header className="lp-section-heading">
-          <h2>Como receber seu primeiro pedido em 3 passos</h2>
-          <p>Coloque o link na bio ou mande no WhatsApp. O cliente vê fotos e preços, escolhe os adicionais e pode pagar por Pix online ao finalizar.</p>
-        </header>
-        <div className="lp-steps">
-          {steps.map(({ icon: Icon, title, description }) => (
-            <article key={title}>
-              <span className="lp-step-icon"><Icon size={23} aria-hidden="true" /></span>
-              <h3>{title}</h3>
-              <p>{description}</p>
-            </article>
+const features = [
+  [
+    "Gestão de qualquer lugar",
+    "Veja o movimento da loja",
+    "Acompanhe o faturamento, o número de pedidos e os produtos mais vendidos. Use esses dados para planejar as compras da semana.",
+    dashboardImage,
+  ],
+  [
+    "Gestor de pedidos",
+    "Do balcão à entrega",
+    "Registre a venda feita por telefone ou no balcão e acompanhe os pedidos do cardápio no mesmo painel. Veja o que precisa de preparo e o que já saiu para entrega.",
+    "",
+  ],
+  [
+    "Relacionamento",
+    "Traga seus clientes de volta",
+    "Filtre os clientes pela última compra e envie uma oferta com foto pelo WhatsApp. Use cupons e recompensas para incentivar o próximo pedido.",
+    campaign,
+  ],
+  [
+    "Financeiro e estoque",
+    "Saiba o que entrou e o que repor",
+    "Confira os valores das vendas no painel financeiro e consulte o estoque antes do horário de pico.",
+    financeImage,
+  ],
+];
+
+const benefits = [
+  "Cardápio com fotos e adicionais",
+  "Pedidos pelo navegador",
+  "Pix online configurável",
+  "Robô de WhatsApp",
+  "Delivery e PDV de balcão",
+  "Taxas por bairro ou distância",
+  "Cupons e fidelidade",
+  "Campanhas para contatos autorizados",
+  "Relatórios e estoque",
+];
+const guides = [
+  [
+    "Como publicar seu cardápio",
+    "Cadastre as categorias, inclua fotos e preços e configure os adicionais. Abra o link pelo celular e confira o valor de um pedido antes de divulgar.",
+    menuImage,
+  ],
+  [
+    "Como organizar o horário de pico",
+    "Conecte o WhatsApp pelo QR Code. Configure os avisos de preparo e saída e atualize cada etapa no gestor para reduzir as perguntas sobre entrega.",
+    dashboardImage,
+  ],
+  [
+    "Como recuperar clientes",
+    "Filtre os clientes pela data da última compra. Escolha contatos autorizados, ofereça um cupom e acompanhe o resultado do envio.",
+    campaign,
+  ],
+];
+
+function Contact() {
+  const [name, setName] = useState("");
+  const [shop, setShop] = useState("");
+  const url = new URL(SPECIALIST_WHATSAPP_URL);
+  url.searchParams.set(
+    "text",
+    "Olá! Sou " +
+      name.trim() +
+      " da loja " +
+      shop.trim() +
+      ". Quero conhecer o Cardápio Fácil.",
+  );
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        trackLandingEvent("cta_whatsapp_click", "contato");
+        window.location.assign(url.href);
+      }}
+    >
+      <h3>Fale com a gente</h3>
+      <p>Revise a mensagem no WhatsApp antes de enviar.</p>
+      <label>
+        Seu nome
+        <input
+          required
+          pattern=".*\S.*"
+          autoComplete="given-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </label>
+      <label>
+        Nome da loja
+        <input
+          required
+          pattern=".*\S.*"
+          autoComplete="organization"
+          value={shop}
+          onChange={(e) => setShop(e.target.value)}
+        />
+      </label>
+      <button className="soft">
+        Abrir WhatsApp <Send />
+      </button>
+    </form>
+  );
+}
+
+export default function Index() {
+  const [segment, setSegment] = useState(0);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => setSegment((n) => (n + 1) % 4), 3200);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div className="lp" id="inicio">
+      <header className="top">
+        <Brand />
+        <nav>
+          <a href="#robo">Robô</a>
+          <a href="#pedidos">Pedidos</a>
+          <a href="#gestao">Gestão</a>
+          <a href="#planos">Preços</a>
+        </nav>
+        <Link reloadDocument to="/entrar">
+          Entrar
+        </Link>
+        <Signup place="header" text="Teste grátis" />
+      </header>
+      <main>
+        <section className="hero">
+          <div>
+            <span className="tag">
+              Seu delivery a partir de R$ 16,58/mês no anual
+            </span>
+            <h1>
+              Sistema de delivery
+              <br />e cardápio digital
+              <br />
+              para{" "}
+              <em key={segment}>
+                {
+                  ["restaurantes", "pizzarias", "lanchonetes", "açaíterias"][
+                    segment
+                  ]
+                }
+              </em>
+            </h1>
+            <p>
+              Venda pelo WhatsApp, receba por Pix e organize os pedidos do
+              delivery e do balcão em um só painel.
+            </p>
+            <Signup place="hero" />
+            <small>Depois, R$ 39,90/mês ou R$ 199/ano.</small>
+          </div>
+          <Devices />
+        </section>
+        <div className="strip">
+          <span>
+            <Smartphone />
+            Sem baixar app
+          </span>
+          <span>
+            <Link2 />
+            Link próprio
+          </span>
+          <span>
+            <MessageCircle />
+            Robô de WhatsApp
+          </span>
+          <span>
+            <ShoppingBag />
+            PDV de balcão
+          </span>
+          <span>
+            <Bike />
+            Delivery
+          </span>
+        </div>
+        <section className="proof panel grid2">
+          <div>
+            <span className="tag">Cardápio Fácil em números</span>
+            <h2>Mais de 1.500 lojas cadastradas</h2>
+            <p>
+              Do primeiro “oi” no WhatsApp à próxima compra, acompanhe cada
+              etapa no mesmo lugar.
+            </p>
+            <div className="chips">
+              <span>Atendimento</span>
+              <span>Vendas</span>
+              <span>Fidelização</span>
+            </div>
+          </div>
+          <div className="notes">
+            <div>
+              <MessageCircle />
+              Cardápio enviado pelo WhatsApp
+            </div>
+            <div>
+              <ShoppingBag />
+              Novo pedido recebido <b>#142</b>
+            </div>
+            <div>
+              <Bike />
+              Cliente avisado da entrega
+            </div>
+            <small>Exemplo de uma venda</small>
+          </div>
+        </section>
+        <div className="segments">
+          Pizzarias • Hamburguerias • Açaíterias • Marmitarias • Restaurantes
+        </div>
+        <div className="stats">
+          {[
+            ["10 dias", "de teste grátis"],
+            ["R$ 39,90", "por mês"],
+            ["R$ 199", "por ano"],
+            ["R$ 279,80", "de economia anual"],
+          ].map(([v, k]) => (
+            <div className="panel" key={k}>
+              <b>{v}</b>
+              {k}
+            </div>
           ))}
         </div>
-      </section>
-
-      <section className="lp-product" id="recursos">
-        <div className="lp-wrap lp-product-grid">
-          <div>
-            <h2>O WhatsApp responde e avisa em que pé está o pedido</h2>
-            <p>Conecte o número da loja por QR Code. Quando alguém pedir o cardápio, o robô pode enviar o link. Enquanto a equipe prepara o pedido, o cliente recebe avisos conforme o status muda.</p>
-            <ul className="lp-checks">
-              <li><Check size={18} aria-hidden="true" /> Mensagem de boas-vindas com o link do cardápio</li>
-              <li><Check size={18} aria-hidden="true" /> Aviso quando a loja estiver fechada</li>
-              <li><Check size={18} aria-hidden="true" /> Notificações como “em preparo” e “saiu para entrega”</li>
-            </ul>
-            <SpecialistLink placement="whatsapp_produto" />
+        <section id="robo">
+          <span className="tag">Robô de atendimento</span>
+          <h2>Seu WhatsApp responde enquanto você prepara</h2>
+          <p>
+            Conecte o número da loja por QR Code. O robô envia o cardápio e
+            avisa o cliente quando o pedido muda de etapa.
+          </p>
+          <div className="chats">
+            <Chat index={0} />
+            <Chat index={1} />
           </div>
-          <ExampleChat />
-        </div>
-      </section>
-
-      <section className="lp-section lp-wrap lp-product-grid" id="operacao">
-        <div>
-          <h2>Delivery e balcão no mesmo painel</h2>
-          <p>Em horário de pico, acompanhe os pedidos novos, em preparo e em entrega. Se uma venda chegou por telefone ou no balcão, lance pelo próprio Gestor de Pedidos.</p>
-          <ul className="lp-checks">
-            <li><Check size={18} aria-hidden="true" /> Veja o andamento dos pedidos em um só lugar</li>
-            <li><Check size={18} aria-hidden="true" /> Registre vendas rápidas no PDV balcão</li>
-            <li><Check size={18} aria-hidden="true" /> Configure entregas por bairro ou por raio em quilômetros</li>
-          </ul>
-        </div>
-        <figure className="lp-screen">
-          <img src={dashboardImage} alt="Painel da loja com indicadores de pedidos, faturamento e produtos vendidos" width="1200" height="689" loading="lazy" decoding="async" />
-          <figcaption>Visão geral do painel da loja</figcaption>
-        </figure>
-      </section>
-
-      <section className="lp-retention" id="clientes">
-        <div className="lp-wrap lp-section">
-          <header className="lp-section-heading">
-            <h2>Dê aos clientes um motivo para voltar</h2>
-            <p>Veja quem comprou recentemente e quem deixou de pedir. Escolha a ação certa para cada público, de um cupom de volta a uma recompensa por comprar com frequência.</p>
-          </header>
-          <div className="lp-retention-grid">
-            {retention.map(({ icon: Icon, title, description }) => (
-              <article key={title}>
-                <span className="lp-step-icon"><Icon size={22} aria-hidden="true" /></span>
+          <small>Exemplos de conversas automáticas</small>
+          <div className="grid2">
+            <article className="panel">
+              <h3>O link certo na hora certa</h3>
+              <p>Quem pede o cardápio já pode escolher o que vai comer.</p>
+              <div className="bubble">
+                <Link2 />
+                Abrir o cardápio da loja <ArrowRight />
+              </div>
+            </article>
+            <article className="panel">
+              <h3>Loja fechada?</h3>
+              <p>Configure o robô para avisar quem chamar fora do horário.</p>
+              <div className="bubble">
+                <MessageCircle />
+                Oi! Já encerramos por hoje.
+              </div>
+            </article>
+          </div>
+        </section>
+        <section id="pedidos">
+          <span className="tag">Cardápio digital</span>
+          <h2>Sua vitrine no celular do cliente</h2>
+          <p>
+            Um link na bio ou no WhatsApp. O cliente escolhe os produtos,
+            confere os adicionais e faz o pedido pelo navegador.
+          </p>
+          <Demo />
+          <div className="strip">
+            <span>
+              <Store />
+              Balcão
+            </span>
+            <span>
+              <Bike />
+              Delivery
+            </span>
+            <span>
+              <TicketPercent />
+              Cupons
+            </span>
+            <span>
+              <Gift />
+              Fidelidade
+            </span>
+            <span>
+              <Users />
+              Clientes
+            </span>
+          </div>
+          <div className="grid2">
+            <article className="panel">
+              <div className="chips">
+                <span>Pizza</span>
+                <span>Açaí</span>
+                <span>Lanches</span>
+              </div>
+              <h3>Seu menu, suas opções</h3>
+              <p>
+                Organize por categoria e mostre os preços e adicionais de cada
+                produto.
+              </p>
+            </article>
+            <article className="panel">
+              <div className="bubble">
+                <Check />
+                Pix confirmado
+              </div>
+              <h3>Pagamento no pedido</h3>
+              <p>
+                Com o Pix online configurado, o cliente pode pagar ao finalizar
+                a compra.
+              </p>
+            </article>
+          </div>
+          <article className="panel">
+            <h3>Da primeira compra à próxima</h3>
+            <p>
+              Consulte o histórico de pedidos e crie ofertas para quem já
+              conhece sua loja.
+            </p>
+          </article>
+        </section>
+        <section id="gestao">
+          <span className="tag">Gestão completa</span>
+          <h2>Uma visão da loja inteira</h2>
+          <p>Do pedido que acabou de chegar ao resultado do mês.</p>
+          <Devices />
+          {features.map(([label, title, body, img]) => (
+            <article className="feature grid2" key={title}>
+              <div>
+                <span className="tag">{label}</span>
                 <h3>{title}</h3>
-                <p>{description}</p>
+                <p>{body}</p>
+                <a className="soft" href="#planos">
+                  Ver planos <ArrowRight />
+                </a>
+              </div>
+              <div className="panel">
+                {img ? (
+                  <img loading="lazy" alt={label} src={img} />
+                ) : (
+                  <div className="notes">
+                    <div>
+                      <ClipboardList />
+                      #143 • Novo pedido
+                    </div>
+                    <div>
+                      <ShoppingBag />
+                      #142 • Em preparo
+                    </div>
+                    <div>
+                      <Bike />
+                      #141 • Em entrega
+                    </div>
+                  </div>
+                )}
+              </div>
+            </article>
+          ))}
+        </section>
+        <section className="start">
+          <span className="tag">Primeiros passos</span>
+          <h2>Experimente na rotina da sua loja</h2>
+          <p>
+            Cadastre um produto, compartilhe o link e faça um pedido de teste.
+          </p>
+          <Signup place="gestao" />
+          <div className="strip">
+            <span>
+              <Store />
+              1. Crie sua loja
+            </span>
+            <span>
+              <Link2 />
+              2. Publique o link
+            </span>
+            <span>
+              <ChartColumn />
+              3. Acompanhe as vendas
+            </span>
+          </div>
+        </section>
+        <section id="planos">
+          <span className="tag">Planos e preços</span>
+          <h2>Os mesmos recursos em dois planos</h2>
+          <p>Teste por 10 dias e escolha como pagar para continuar.</p>
+          <div className="plans grid2">
+            {["Mensal", "Anual"].map((name, i) => (
+              <article className="panel" key={name}>
+                <h3>{name}</h3>
+                <div>
+                  <b>{i ? "R$ 199" : "R$ 39,90"}</b> / {i ? "ano" : "mês"}
+                </div>
+                <p>
+                  {i
+                    ? "R$ 16,58/mês em média. Economize R$ 279,80 em relação a 12 mensalidades."
+                    : "Pague mês a mês após o teste gratuito."}
+                </p>
+                <ul>
+                  {benefits.map((t) => (
+                    <li key={t}>
+                      <Check />
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+                <Signup place={name.toLowerCase()} />
               </article>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section className="lp-section lp-wrap lp-product-grid lp-finance" id="gestao">
-        <div>
-          <h2>Saiba o que vendeu e o que precisa repor</h2>
-          <p>Acompanhe as vendas e os valores no painel financeiro. Use o controle de estoque para conferir o que está disponível e planejar as reposições antes do próximo pico.</p>
-        </div>
-        <figure className="lp-screen">
-          <img src={financeImage} alt="Tela de gestão financeira da loja" width="1920" height="1103" loading="lazy" decoding="async" />
-          <figcaption>Painel financeiro</figcaption>
-        </figure>
-      </section>
-
-      <section className="lp-roadmap" aria-labelledby="landing-roadmap">
-        <div className="lp-wrap">
-          <h2 id="landing-roadmap">Em breve</h2>
-          <ul>{upcoming.map(({ icon: Icon, title }) => (
-            <li key={title}><Icon size={20} aria-hidden="true" />{title}</li>
-          ))}</ul>
-        </div>
-      </section>
-
-      <section className="lp-section lp-wrap" id="planos">
-        <header className="lp-section-heading">
-          <h2>Comece com 10 dias grátis</h2>
-          <p>Publique seu cardápio, faça um pedido pelo celular e teste os recursos na rotina da sua loja. Depois, escolha como continuar.</p>
-        </header>
-        <div className="lp-pricing">
-          <article className="lp-plan">
-            <h3>Mensal</h3>
-            <p className="lp-price">R$ 39,90 <span>/ mês</span></p>
-            <p>Pague mês a mês após o teste.</p>
-            <SignupLink placement="mensal" />
-          </article>
-          <article className="lp-plan lp-plan-annual">
-            <h3>Anual</h3>
-            <p className="lp-price">R$ 199 <span>/ ano</span></p>
-            <p>Equivale a R$ 16,58 por mês. Economize R$ 279,80 em relação a 12 mensalidades.</p>
-            <SignupLink placement="anual" />
-          </article>
-        </div>
-      </section>
-
-      <section className="lp-section lp-faq" id="duvidas">
-        <div className="lp-wrap lp-faq-grid">
+        </section>
+        <section id="duvidas">
+          <span className="tag">Dúvidas frequentes</span>
+          <h2>Antes de começar</h2>
+          {questions.map((q) => (
+            <details key={q.question}>
+              <summary>
+                {q.question}
+                <ChevronDown />
+              </summary>
+              <p>{q.answer}</p>
+            </details>
+          ))}
+          <a
+            className="soft"
+            href={SPECIALIST_WHATSAPP_URL}
+            onClick={() => trackLandingEvent("cta_whatsapp_click", "faq")}
+          >
+            Falar com especialista <ArrowRight />
+          </a>
+        </section>
+        <section className="guides">
+          <span className="tag">Guias rápidos</span>
+          <h2>Ideias para vender mais no delivery</h2>
           <div>
-            <h2>Perguntas frequentes</h2>
-            <p>Quer saber como funciona para sua loja?</p>
-            <SpecialistLink placement="faq" />
-          </div>
-          <div className="lp-questions">
-            {questions.map(({ question, answer }) => (
-              <details key={question}>
-                <summary>{question}<ChevronDown size={20} aria-hidden="true" /></summary>
-                <p>{answer}</p>
-              </details>
+            {guides.map(([title, body, img]) => (
+              <article key={title}>
+                <img src={img} loading="lazy" alt="" />
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </article>
             ))}
           </div>
+        </section>
+      </main>
+      <footer>
+        <div className="grid2">
+          <div>
+            <Brand />
+            <h2>Seu próximo pedido começa com um link.</h2>
+            <Signup place="footer" />
+          </div>
+          <Contact />
         </div>
-      </section>
-
-      <section className="lp-final">
-        <div className="lp-wrap">
-          <h2>Crie seu cardápio e faça um pedido de teste</h2>
-          <p>Prepare seu cardápio e faça o primeiro pedido de teste.</p>
-          <SignupLink placement="final" />
-        </div>
-      </section>
-    </main>
-
-    <footer className="lp-footer">
-      <div className="lp-wrap lp-footer-inner">
-        <a href="#inicio" className="lp-brand">
-          <img src={logo.url} alt="Cardápio Fácil" />
-        </a>
-        <span>Um produto da Clica e Pede</span>
-        <a href="mailto:comercial@clicaepede.online">comercial@clicaepede.online</a>
-      </div>
-    </footer>
-
-    <a href={QUESTIONS_WHATSAPP_URL} aria-label="Dúvidas no WhatsApp" className="lp-whatsapp" target="_blank" rel="noopener noreferrer"
-      onClick={() => trackLandingEvent("cta_whatsapp_click", "flutuante")}>
-      <MessageCircle size={20} aria-hidden="true" /> <span>Dúvidas no WhatsApp</span>
-    </a>
-  </div>
-);
-
-export default Index;
+        <nav>
+          <a href="#robo">WhatsApp</a>
+          <a href="#pedidos">Cardápio digital</a>
+          <a href="#gestao">Gestão</a>
+          <a href="#planos">Planos</a>
+          <a href="#duvidas">Dúvidas</a>
+          <a href="mailto:comercial@clicaepede.online">
+            comercial@clicaepede.online
+          </a>
+        </nav>
+        <small>Cardápio Fácil • Um produto da Clica e Pede</small>
+      </footer>
+      <a
+        className="wa"
+        href={QUESTIONS_WHATSAPP_URL}
+        aria-label="Dúvidas no WhatsApp"
+        onClick={() => trackLandingEvent("cta_whatsapp_click", "flutuante")}
+      >
+        <MessageCircle />
+      </a>
+    </div>
+  );
+}
