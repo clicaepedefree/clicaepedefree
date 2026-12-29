@@ -17,7 +17,9 @@ export async function renderLanding() {
   });
   const { default: render } = await import(resolve("dist-ssr/landing.mjs"));
   const html = await readFile("dist/index.html", "utf8");
-  const shell = html.replace(/<!-- landing:start -->.*?<!-- landing:end -->/s, '<title>Cardápio Fácil</title>');
+  const shell = html
+    .replace(/<!-- landing:start -->.*?<!-- landing:end -->/gs, "")
+    .replace("</head>", "<title>Cardápio Fácil</title></head>");
   await writeFile("dist/app.html", shell);
   await writeFile("dist/index.html", html.replace('<div id="root"></div>', () => '<div id="root">' + render() + '</div>'));
 }
