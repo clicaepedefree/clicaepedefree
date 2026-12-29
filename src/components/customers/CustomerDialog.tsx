@@ -8,7 +8,7 @@ import { Customer, CustomerInput, customerSchema, maskCustomerPhone, normalizeCu
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 
-const empty: CustomerInput = { name: '', phone: '', address: '', number: '', complement: '', neighborhood: '' };
+const empty: CustomerInput = { name: '', phone: '', address: '', number: '', complement: '', neighborhood: '', city: '', state: '' };
 export function CustomerDialog({ open, onOpenChange, restaurantId, customer, onSaved }: { open: boolean; onOpenChange: (open: boolean) => void; restaurantId: string; customer?: Customer | null; onSaved: (customer: Customer) => void }) {
   const [form, setForm] = useState(empty);
   const [busy, setBusy] = useState(false);
@@ -29,7 +29,7 @@ export function CustomerDialog({ open, onOpenChange, restaurantId, customer, onS
     toast.success(customer ? 'Cliente atualizado' : 'Cliente cadastrado'); onSaved(data); onOpenChange(false);
   };
   return <Dialog open={open} onOpenChange={value => !busy && onOpenChange(value)}><DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>{customer ? 'Editar cliente' : 'Novo cliente'}</DialogTitle></DialogHeader><form onSubmit={submit} className="space-y-4">
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{(['name', 'phone', 'address', 'number', 'neighborhood', 'complement'] as const).map(field => <div key={field} className={field === 'name' || field === 'address' ? 'sm:col-span-2' : ''}><Label htmlFor={`customer-${field}`}>{({ name: 'Nome completo *', phone: 'Telefone / WhatsApp *', address: 'Endereço *', number: 'Número *', neighborhood: 'Bairro', complement: 'Complemento' })[field]}</Label><Input id={`customer-${field}`} required={['name', 'phone', 'address', 'number'].includes(field)} type={field === 'phone' ? 'tel' : 'text'} maxLength={field === 'address' ? 300 : field === 'phone' ? 20 : field === 'number' ? 30 : 100} value={form[field]} onChange={event => setForm(prev => ({ ...prev, [field]: field === 'phone' ? maskCustomerPhone(event.target.value) : event.target.value }))} /></div>)}</div>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{(['name', 'phone', 'address', 'number', 'neighborhood', 'complement', 'city', 'state'] as const).map(field => <div key={field} className={field === 'name' || field === 'address' ? 'sm:col-span-2' : ''}><Label htmlFor={`customer-${field}`}>{({ name: 'Nome completo *', phone: 'Telefone / WhatsApp *', address: 'Endereço *', number: 'Número *', neighborhood: 'Bairro', complement: 'Complemento', city: 'Cidade', state: 'UF' })[field]}</Label><Input id={`customer-${field}`} required={['name', 'phone', 'address', 'number'].includes(field)} type={field === 'phone' ? 'tel' : 'text'} maxLength={field === 'state' ? 2 : field === 'city' ? 80 : field === 'address' ? 300 : field === 'phone' ? 20 : field === 'number' ? 30 : 100} value={form[field] ?? ''} onChange={event => setForm(prev => ({ ...prev, [field]: field === 'phone' ? maskCustomerPhone(event.target.value) : field === 'state' ? event.target.value.toUpperCase() : event.target.value }))} /></div>)}</div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}<div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>Cancelar</Button><Button type="submit" disabled={busy}>{busy && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Salvar Cliente</Button></div>
   </form></DialogContent></Dialog>;
 }

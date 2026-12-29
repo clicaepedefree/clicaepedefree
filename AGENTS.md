@@ -7,3 +7,5 @@
 - WhatsApp outbox sends are woken by an insert trigger calling whatsapp-robot/dispatch with a DB-held worker token; no polling cron (retries go out on the next enqueue).
 - Meta marketing uses custom per-store OAuth with server-only AES-GCM tokens bound to restaurant IDs; never use workspace Meta credentials for tenant campaigns.
 - Meta campaign writes persist checkpoints and uncertain outcomes before provider calls, and require explicit owner actions for activation; this prevents duplicate ads and unsolicited spend.
+
+- Manual-sale rule tests use Vitest with jsdom; legacy Bun tests retain their runner to avoid changing unrelated coverage.

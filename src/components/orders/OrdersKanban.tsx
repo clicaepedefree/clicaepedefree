@@ -56,6 +56,12 @@ interface Order {
   subtotal: number;
   delivery_fee: number;
   total: number;
+  observations?: string;
+  order_source?: string;
+  fulfillment_type?: string;
+  change_for?: number | null;
+  discount_amount?: number;
+  surcharge_amount?: number;
   address: string;
   payment_method: string;
   payment_status?: string | null;
@@ -96,7 +102,7 @@ const autoEligibleAt = (order: Order) => {
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const isDeliveryOrder = (order: Order) => Boolean(order.address?.trim()) || Number(order.delivery_fee) > 0;
 const isCounterOrder = (order: Order) =>
-  order.customer_name === COUNTER_CUSTOMER_NAME && !order.customer_phone && !isDeliveryOrder(order);
+  order.fulfillment_type === "counter" || (!order.fulfillment_type && order.customer_name === COUNTER_CUSTOMER_NAME && !order.customer_phone && !isDeliveryOrder(order));
 
 
 interface OrdersKanbanProps {
@@ -320,7 +326,7 @@ export function OrdersKanban({ restaurant, storeControl }: OrdersKanbanProps) {
         })
         .join("");
     }
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cupom ${escapeReceipt(formatOrderNumber(order))}</title><style>@page{margin:0}*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Courier New',monospace;font-size:12px;line-height:1.2;color:#000;background:#fff;padding:3mm;width:${width}mm;overflow-wrap:anywhere}.tc{text-align:center}.tb{font-weight:bold}.sep{border-top:1px dashed #000;margin:3mm 0}</style></head><body><div class="tc"><div class="tb" style="font-size:14px">${escapeReceipt(restaurant.name)}</div></div><div class="sep"></div><div class="tc"><div class="tb">CUPOM NÃO FISCAL</div><div>Pedido ${escapeReceipt(formatOrderNumber(order))}</div><div>${format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}</div></div><div class="sep"></div><div class="tc tb">${orderType}</div>${order.customer_name ? `<div><div><strong>Cliente:</strong> ${escapeReceipt(order.customer_name)}</div>${order.customer_phone ? `<div><strong>Telefone:</strong> ${escapeReceipt(order.customer_phone)}</div>` : ""}${orderType === "ENTREGA" && order.address ? `<div><strong>Endereço:</strong> ${escapeReceipt(order.address)}</div>` : ""}</div>` : ""}<div class="sep"></div><div><div class="tb">ITENS:</div>${itemsHTML}</div><div class="sep"></div><div><div style="display:flex;justify-content:space-between"><div>Subtotal:</div><div>R$ ${Number(order.subtotal || 0).toFixed(2)}</div></div>${Number(order.delivery_fee || 0) > 0 ? `<div style="display:flex;justify-content:space-between"><div>Taxa de entrega:</div><div>R$ ${Number(order.delivery_fee).toFixed(2)}</div></div>` : ""}<div class="sep"></div><div style="display:flex;justify-content:space-between" class="tb"><div>TOTAL:</div><div>R$ ${Number(order.total || 0).toFixed(2)}</div></div></div>${order.payment_method ? `<div class="sep"></div><div><strong>Pagamento:</strong> ${escapeReceipt(formatPaymentMethod(order.payment_method))}</div>` : ""}<div class="sep"></div><div class="tc"><div>Obrigado pela preferência!</div></div></body></html>`;
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cupom ${escapeReceipt(formatOrderNumber(order))}</title><style>@page{margin:0}*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Courier New',monospace;font-size:12px;line-height:1.2;color:#000;background:#fff;padding:3mm;width:${width}mm;overflow-wrap:anywhere}.tc{text-align:center}.tb{font-weight:bold}.sep{border-top:1px dashed #000;margin:3mm 0}</style></head><body><div class="tc"><div class="tb" style="font-size:14px">${escapeReceipt(restaurant.name)}</div></div><div class="sep"></div><div class="tc"><div class="tb">CUPOM NÃO FISCAL</div><div>Pedido ${escapeReceipt(formatOrderNumber(order))}</div><div>${format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}</div></div><div class="sep"></div><div class="tc tb">${orderType}</div>${order.customer_name ? `<div><div><strong>Cliente:</strong> ${escapeReceipt(order.customer_name)}</div>${order.customer_phone ? `<div><strong>Telefone:</strong> ${escapeReceipt(order.customer_phone)}</div>` : ""}${orderType === "ENTREGA" && order.address ? `<div><strong>Endereço:</strong> ${escapeReceipt(order.address)}</div>` : ""}</div>` : ""}<div class="sep"></div><div><div class="tb">ITENS:</div>${itemsHTML}</div><div class="sep"></div><div><div style="display:flex;justify-content:space-between"><div>Subtotal:</div><div>R$ ${Number(order.subtotal || 0).toFixed(2)}</div></div>${Number(order.delivery_fee || 0) > 0 ? `<div style="display:flex;justify-content:space-between"><div>Taxa de entrega:</div><div>R$ ${Number(order.delivery_fee).toFixed(2)}</div></div>` : ""}${Number(order.discount_amount) > 0 ? `<div>Desconto: R$ ${Number(order.discount_amount).toFixed(2)}</div>` : ""}${Number(order.surcharge_amount) > 0 ? `<div>Acréscimo: R$ ${Number(order.surcharge_amount).toFixed(2)}</div>` : ""}<div class="sep"></div><div style="display:flex;justify-content:space-between" class="tb"><div>TOTAL:</div><div>R$ ${Number(order.total || 0).toFixed(2)}</div></div></div>${order.payment_method ? `<div class="sep"></div><div><strong>Pagamento:</strong> ${escapeReceipt(formatPaymentMethod(order.payment_method))}</div>` : ""}${order.observations ? `<div class="sep"></div><div><strong>Observação:</strong> ${escapeReceipt(order.observations)}</div>` : ""}${order.change_for != null ? `<div>Troco para: R$ ${Number(order.change_for).toFixed(2)} — Troco: R$ ${(Number(order.change_for)-Number(order.total)).toFixed(2)}</div>` : ""}<div class="sep"></div><div class="tc"><div>Obrigado pela preferência!</div></div></body></html>`;
   };
 
   const printWithBrowser = (order: Order) => {
@@ -595,6 +601,8 @@ export function OrdersKanban({ restaurant, storeControl }: OrdersKanbanProps) {
                     </div>
                   </div>
 
+                  {selectedOrder.observations && <div className="rounded-lg border p-3 text-sm whitespace-pre-wrap"><strong>Observação do pedido:</strong><p>{selectedOrder.observations}</p></div>}
+                  {selectedOrder.fulfillment_type && <p className="text-xs text-muted-foreground">Modalidade: {{ delivery: 'Entrega', pickup: 'Retirada', counter: 'Balcão' }[selectedOrder.fulfillment_type]} · Origem: {{ panel: 'Painel', whatsapp: 'WhatsApp', phone: 'Telefone' }[selectedOrder.order_source || 'panel']}</p>}
                   {/* Resumo */}
                   <div className="rounded-lg border border-border/50 p-4 space-y-1.5 text-sm">
                     <div className="flex justify-between">
@@ -607,6 +615,9 @@ export function OrdersKanban({ restaurant, storeControl }: OrdersKanbanProps) {
                         <span>R$ {Number(selectedOrder.delivery_fee).toFixed(2).replace(".", ",")}</span>
                       </div>
                     )}
+                    {Number(selectedOrder.discount_amount) > 0 && <div className="flex justify-between"><span>Desconto</span><span>− {money.format(selectedOrder.discount_amount)}</span></div>}
+                    {Number(selectedOrder.surcharge_amount) > 0 && <div className="flex justify-between"><span>Acréscimo</span><span>+ {money.format(selectedOrder.surcharge_amount)}</span></div>}
+                    {selectedOrder.change_for != null && <div className="flex justify-between"><span>Troco para</span><span>{money.format(selectedOrder.change_for)} (troco: {money.format(selectedOrder.change_for - selectedOrder.total)})</span></div>}
                     <Separator className="my-2" />
                     <div className="flex justify-between font-semibold text-base">
                       <span>Total</span>

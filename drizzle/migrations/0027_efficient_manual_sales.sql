@@ -1,0 +1,35 @@
+ALTER TABLE public.customers ADD COLUMN city text NOT NULL DEFAULT '', ADD COLUMN state text NOT NULL DEFAULT '';
+ALTER TABLE public.customers ADD CONSTRAINT customers_store_id_unique UNIQUE(restaurant_id,id);
+CREATE TABLE public.customer_addresses (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), restaurant_id uuid NOT NULL REFERENCES public.restaurants(id), customer_id uuid NOT NULL, address text NOT NULL, number text NOT NULL, complement text NOT NULL DEFAULT '', neighborhood text NOT NULL DEFAULT '', city text NOT NULL DEFAULT '', state text NOT NULL DEFAULT '', created_at timestamptz NOT NULL DEFAULT now(), FOREIGN KEY(restaurant_id,customer_id) REFERENCES public.customers(restaurant_id,id) ON DELETE CASCADE, CHECK(length(trim(address)) BETWEEN 1 AND 300), CHECK(length(trim(number)) BETWEEN 1 AND 30), CHECK(length(city)<=80 AND (state='' OR state ~ '^[A-Z]{2}$')));
+CREATE INDEX customer_addresses_store_customer_idx ON public.customer_addresses(restaurant_id,customer_id,created_at,id);
+CREATE INDEX customer_addresses_customer_idx ON public.customer_addresses(customer_id);
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.customer_addresses TO authenticated;
+GRANT ALL ON public.customer_addresses TO service_role;
+ALTER TABLE public.customer_addresses ENABLE ROW LEVEL SECURITY;
+CREATE POLICY address_select ON public.customer_addresses FOR SELECT TO authenticated USING(restaurant_id IN (SELECT id FROM public.restaurants WHERE user_id=(select auth.uid())) OR (select public.is_super_admin((select auth.uid()))));
+CREATE POLICY address_insert ON public.customer_addresses FOR INSERT TO authenticated WITH CHECK(restaurant_id IN (SELECT id FROM public.restaurants WHERE user_id=(select auth.uid())) OR (select public.is_super_admin((select auth.uid()))));
+CREATE POLICY address_update ON public.customer_addresses FOR UPDATE TO authenticated USING(restaurant_id IN (SELECT id FROM public.restaurants WHERE user_id=(select auth.uid())) OR (select public.is_super_admin((select auth.uid())))) WITH CHECK(restaurant_id IN (SELECT id FROM public.restaurants WHERE user_id=(select auth.uid())) OR (select public.is_super_admin((select auth.uid()))));
+CREATE POLICY address_delete ON public.customer_addresses FOR DELETE TO authenticated USING(restaurant_id IN (SELECT id FROM public.restaurants WHERE user_id=(select auth.uid())) OR (select public.is_super_admin((select auth.uid()))));
+INSERT INTO public.customer_addresses(restaurant_id,customer_id,address,number,complement,neighborhood,city,state) SELECT restaurant_id,id,address,number,complement,neighborhood,city,state FROM public.customers WHERE trim(address)<>'' AND trim(number)<>'';
+ALTER TABLE public.orders ADD COLUMN observations text NOT NULL DEFAULT '', ADD COLUMN order_source text NOT NULL DEFAULT 'panel', ADD COLUMN fulfillment_type text, ADD COLUMN change_for numeric, ADD COLUMN discount_percent numeric NOT NULL DEFAULT 0, ADD COLUMN surcharge_percent numeric NOT NULL DEFAULT 0, ADD COLUMN discount_amount numeric NOT NULL DEFAULT 0, ADD COLUMN surcharge_amount numeric NOT NULL DEFAULT 0;
+CREATE FUNCTION public.create_manual_sale(_restaurant_id uuid,_customer_id uuid,_fulfillment text,_details jsonb,_items jsonb,_delivery_fee numeric,_address text,_payment_method text,_observations text DEFAULT '',_source text DEFAULT 'panel',_change_for numeric DEFAULT NULL,_discount_percent numeric DEFAULT 0,_surcharge_percent numeric DEFAULT 0) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE c public.customers%ROWTYPE; oid uuid; sub numeric; fee numeric; discount numeric; surcharge numeric; final numeric;
+BEGIN
+IF NOT EXISTS(SELECT 1 FROM public.restaurants WHERE id=_restaurant_id AND user_id=auth.uid()) AND NOT coalesce(public.is_super_admin(auth.uid()),false) THEN RAISE EXCEPTION 'Acesso negado' USING ERRCODE='42501'; END IF;
+IF _fulfillment IS NULL OR _fulfillment NOT IN('delivery','pickup','counter') THEN RAISE EXCEPTION 'Modalidade inválida'; END IF;
+IF _source IS NULL OR _source NOT IN('panel','whatsapp','phone') OR length(coalesce(_observations,''))>1000 THEN RAISE EXCEPTION 'Confira origem e observação'; END IF;
+IF _discount_percent IS NULL OR _surcharge_percent IS NULL OR NOT (_discount_percent BETWEEN 0 AND 100 AND _surcharge_percent BETWEEN 0 AND 100) THEN RAISE EXCEPTION 'Percentuais devem estar entre 0 e 100'; END IF;
+IF _customer_id IS NOT NULL THEN SELECT * INTO c FROM public.customers WHERE id=_customer_id AND restaurant_id=_restaurant_id FOR SHARE; IF NOT FOUND THEN RAISE EXCEPTION 'Cliente incompatível com a loja'; END IF; END IF;
+IF _fulfillment='delivery' AND c.id IS NULL THEN RAISE EXCEPTION 'Selecione um cliente'; END IF;
+IF _fulfillment='pickup' AND NOT EXISTS(SELECT 1 FROM public.restaurants WHERE id=_restaurant_id AND pickup_enabled IS NOT FALSE AND is_blocked IS NOT TRUE) THEN RAISE EXCEPTION 'Retirada indisponível'; END IF;
+IF _fulfillment='delivery' THEN oid:=public.create_manual_order(_restaurant_id,c.id,c.name,c.phone,_details,_items,_delivery_fee,_address,_payment_method);
+ELSE oid:=public.create_manual_counter_order(_restaurant_id,_items,_payment_method); END IF;
+SELECT subtotal,delivery_fee INTO sub,fee FROM public.orders WHERE id=oid;
+discount:=round(sub*_discount_percent/100,2); surcharge:=round(sub*_surcharge_percent/100,2); final:=round(sub+fee-discount+surcharge,2);
+IF final<0 OR final>100000 THEN RAISE EXCEPTION 'Total inválido'; END IF;
+IF _change_for IS NOT NULL AND (_payment_method<>'cash' OR NOT (_change_for BETWEEN final AND 100000)) THEN RAISE EXCEPTION 'Troco deve ser em dinheiro e maior ou igual ao total'; END IF;
+UPDATE public.orders SET customer_id=coalesce(c.id,customer_id),customer_name=coalesce(c.name,customer_name),customer_phone=coalesce(c.phone,customer_phone),observations=trim(coalesce(_observations,'')),order_source=_source,fulfillment_type=_fulfillment,change_for=_change_for,discount_percent=_discount_percent,surcharge_percent=_surcharge_percent,discount_amount=discount,surcharge_amount=surcharge,total=final WHERE id=oid;
+RETURN oid;
+END $$;
+REVOKE ALL ON FUNCTION public.create_manual_sale(uuid,uuid,text,jsonb,jsonb,numeric,text,text,text,text,numeric,numeric,numeric) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.create_manual_sale(uuid,uuid,text,jsonb,jsonb,numeric,text,text,text,text,numeric,numeric,numeric) TO authenticated,service_role;

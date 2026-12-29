@@ -36,3 +36,11 @@
 - [x] Implementar revogação/exclusão e roteiro de aceite; regras e tela validadas com testes simulados.
 - [ ] Validar OAuth e campanha pausada na Meta real; credenciais salvas; aguarda publicação da tela, cadastro do redirect oficial e teste com a conta administradora.
 - [ ] Liberar para lojistas externos; aguarda verificação e App Review da Meta.
+
+## Pedido manual eficiente
+- [x] Cliente compacto e protegido, endereços salvos com cidade/UF e novo endereço.
+- [x] Retirada/balcão, observação geral, troco, origem e ajustes do total com validação no servidor.
+- [x] Exibir detalhes no pedido e cupom; validar regras e tela.
+- [x] Permitir escolher % ou R$ separadamente no desconto e acréscimo.
+
+- Tela, endereços, lançamento e cupom verificados com respostas simuladas; nenhum pedido real foi criado.

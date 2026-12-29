@@ -12,6 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { COUNTER_CUSTOMER_NAME, type Customer, maskCustomerPhone, money, normalizeCustomerPhone } from '@/lib/customers';
 import { queryDelivery } from '@/lib/delivery-api';
 import { isCurrentDeliveryQuote, type DeliveryDistanceQuote } from '@/lib/delivery-distance';
+import { Textarea } from '@/components/ui/textarea';
+import { manualSaleTotals, validChangeFor } from '@/lib/manual-sale';
+import { CustomerAddressDialog, type CustomerAddress } from './CustomerAddressDialog';
 import { CustomerDialog } from './CustomerDialog';
 
 const blankCustomer = { name: '', phone: '', address: '', number: '', complement: '', neighborhood: '' };
@@ -51,7 +54,7 @@ export function ManualOrderDialog({ open, onOpenChange, restaurantId, onCreated 
   const [customerTerm, setCustomerTerm] = useState('');
   const [customerId, setCustomerId] = useState<string | null>(null);
   const [form, setForm] = useState(blankCustomer);
-  const [type, setType] = useState<'delivery' | 'counter'>('delivery');
+  const [type, setType] = useState<'delivery' | 'pickup' | 'counter'>('delivery');
   const [productTerm, setProductTerm] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -62,6 +65,16 @@ export function ManualOrderDialog({ open, onOpenChange, restaurantId, onCreated 
   const [expiredQuoteId, setExpiredQuoteId] = useState<string>();
   const [payment, setPayment] = useState('cash');
   const [newCustomer, setNewCustomer] = useState(false);
+  const [addressId, setAddressId] = useState('primary');
+  const [editingAddress, setEditingAddress] = useState(false);
+  const [newAddress, setNewAddress] = useState(false);
+  const [observations, setObservations] = useState('');
+  const [source, setSource] = useState('panel');
+  const [changeFor, setChangeFor] = useState('');
+  const [discountMode, setDiscountMode] = useState<'percent' | 'fixed'>('percent');
+  const [surchargeMode, setSurchargeMode] = useState<'percent' | 'fixed'>('percent');
+  const [discount, setDiscount] = useState('0');
+  const [surcharge, setSurcharge] = useState('0');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -80,6 +93,7 @@ export function ManualOrderDialog({ open, onOpenChange, restaurantId, onCreated 
     setExpiredQuoteId(undefined);
     setPayment('cash');
     setNewCustomer(false);
+    setAddressId('primary'); setNewAddress(false); setEditingAddress(false); setObservations(''); setSource('panel'); setChangeFor(''); setDiscount('0'); setSurcharge('0'); setDiscountMode('percent'); setSurchargeMode('percent');
   }, [open]);
 
   const catalog = useQuery({
@@ -101,7 +115,7 @@ export function ManualOrderDialog({ open, onOpenChange, restaurantId, onCreated 
   const customerSearch = customerTerm.trim();
   const matches = useQuery({
     queryKey: ['customer-search', restaurantId, customerSearch],
-    enabled: open && type === 'delivery' && customerSearch.length >= 2 && !customerId,
+    enabled: open && customerSearch.length >= 2 && !customerId,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('crm_customers', { _restaurant_id: restaurantId, _search: customerSearch });
       if (error) throw error;
@@ -109,20 +123,33 @@ export function ManualOrderDialog({ open, onOpenChange, restaurantId, onCreated 
     },
   });
 
-  const chooseCustomer = (customer: Customer) => {
-    setCity('');
-    setState('');
-    setCustomerId(customer.id);
-    setCustomerTerm(customer.name);
-    setForm({
-      name: customer.name,
-      phone: maskCustomerPhone(customer.phone),
-      address: customer.address,
-      number: customer.number,
-      complement: customer.complement || '',
-      neighborhood: customer.neighborhood || '',
-    });
+  const selectedCustomer = useQuery({
+    queryKey: ['manual-customer', restaurantId, customerId], enabled: open && !!customerId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('customers').select('*').eq('restaurant_id', restaurantId).eq('id', customerId!).single();
+      if (error) throw error; return data;
+    },
+  });
+  const addresses = useQuery({
+    queryKey: ['customer-addresses', restaurantId, customerId], enabled: open && !!customerId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('customer_addresses').select('*').eq('restaurant_id', restaurantId).eq('customer_id', customerId!).order('created_at').order('id');
+      if (error) throw error; return data;
+    },
+  });
+  const fillAddress = (address: Omit<CustomerAddress, 'id'>) => {
+    setForm(previous => ({ ...previous, address: address.address, number: address.number, complement: address.complement || '', neighborhood: address.neighborhood || '' }));
+    setCity(address.city || ''); setState(address.state || '');
   };
+  const chooseCustomer = (customer: Customer) => {
+    setEditingAddress(false); setAddressId('primary'); setCity(customer.city || ''); setState(customer.state || '');
+    setCustomerId(customer.id); setCustomerTerm(customer.name);
+    setForm({ name: customer.name, phone: maskCustomerPhone(customer.phone), address: customer.address, number: customer.number, complement: customer.complement || '', neighborhood: customer.neighborhood || '' });
+  };
+  useEffect(() => {
+    if (selectedCustomer.data && addressId === 'primary') fillAddress(selectedCustomer.data);
+  }, [selectedCustomer.data, addressId]);
+  const clearCustomer = () => { setCustomerId(null); setCustomerTerm(''); setForm(blankCustomer); setCity(''); setState(''); setAddressId('primary'); };
 
   const search = normalizeSearch(productTerm);
   const products = (catalog.data?.products ?? []).filter(product =>
@@ -219,8 +246,12 @@ export function ManualOrderDialog({ open, onOpenChange, restaurantId, onCreated 
     ? quote : undefined;
   const zoneFee = hasAddress && zone && zones.isSuccess && !zones.isFetching
     ? Math.round(zone.delivery_fee * 100) / 100 : undefined;
-  const shownFee = type === 'counter' ? 0 : usesDistance ? currentQuote?.fee : zoneFee;
-  const feeReady = shownFee !== undefined && deliveryMode.isSuccess && !deliveryMode.isFetching;
+  const shownFee = type !== 'delivery' ? 0 : usesDistance ? currentQuote?.fee : zoneFee;
+  const feeReady = type !== 'delivery' || (shownFee !== undefined && deliveryMode.isSuccess && !deliveryMode.isFetching);
+  let totals: ReturnType<typeof manualSaleTotals> | undefined;
+  try { totals = manualSaleTotals(subtotal, type === 'delivery' ? shownFee ?? 0 : 0, Number(discount), Number(surcharge), discountMode, surchargeMode); } catch { /* The form displays the validation below. */ }
+  const changeAmount = changeFor.trim() ? Number(changeFor) : null;
+  const changeValid = !!totals && validChangeFor(payment, changeAmount, totals.total);
   const feeMessage = deliveryMode.isError || (!usesDistance && zones.isError) ? 'Não foi possível consultar as regras de entrega.'
     : !hasAddress ? 'Informe rua e número para calcular.'
     : deliveryMode.isFetching ? 'Consultando regras de entrega...'
@@ -237,8 +268,8 @@ export function ManualOrderDialog({ open, onOpenChange, restaurantId, onCreated 
 
   const submit = async () => {
     if (busy || lines.length === 0) return;
-    if (type === 'delivery' && (!form.name.trim() || !normalizeCustomerPhone(form.phone))) {
-      toast.error('Informe nome e telefone válidos.');
+    if (type === 'delivery' && !customerId) {
+      toast.error('Selecione ou cadastre um cliente.');
       return;
     }
     if (type === 'delivery' && (!form.address.trim() || !form.number.trim())) {
@@ -250,11 +281,12 @@ export function ManualOrderDialog({ open, onOpenChange, restaurantId, onCreated 
       void quoteQuery.refetch();
       return;
     }
+    if (!totals || !changeValid) { toast.error('Confira desconto, acréscimo e troco.'); return; }
     const orderDetails = quote
       ? { ...quote.details, delivery_quote_id: quote.id }
-      : { ...details, neighborhood: zone?.neighborhood ?? details.neighborhood, delivery_zone_id: zone?.id };
+      : { ...details, city: city.trim(), state: state.trim().toUpperCase(), neighborhood: zone?.neighborhood ?? details.neighborhood, delivery_zone_id: zone?.id };
     const address = quote?.address
-      ?? `${details.street}, ${details.number}${details.complement ? ` - ${details.complement}` : ''}, ${orderDetails.neighborhood}`;
+      ?? `${details.street}, ${details.number}${details.complement ? ` - ${details.complement}` : ''}, ${orderDetails.neighborhood}${city.trim() ? `, ${city.trim()}/${state.trim().toUpperCase()}` : ''}`;
     const items = lines.map(({ key, ...line }) => ({
       ...line,
       addons: line.addons.map(({ option, group }) => ({ option: { ...option }, group: { ...group } })),
@@ -267,17 +299,14 @@ export function ManualOrderDialog({ open, onOpenChange, restaurantId, onCreated 
         _items: items,
         _payment_method: payment,
       };
-      const { error } = type === 'counter'
-        ? await supabase.rpc('create_manual_counter_order', order)
-        : await supabase.rpc('create_manual_order', {
-            ...order,
-            _customer_id: customerId as string,
-            _name: form.name.trim(),
-            _phone: form.phone,
-            _details: orderDetails,
-            _delivery_fee: shownFee ?? 0,
-            _address: address,
-          });
+      const { error } = await supabase.rpc('create_manual_sale_adjusted', {
+        ...order, _customer_id: customerId, _fulfillment: type,
+        _details: type === 'delivery' ? orderDetails : null,
+        _delivery_fee: type === 'delivery' ? shownFee ?? 0 : 0,
+        _address: type === 'delivery' ? address : null,
+        _observations: observations.trim(), _source: source,
+        _change_for: changeAmount, _discount_mode: discountMode, _discount_value: Number(discount), _surcharge_mode: surchargeMode, _surcharge_value: Number(surcharge),
+      });
       if (error) {
         if (type === 'delivery' && /cotação|área de entrega|taxa de entrega|disponível para entrega/i.test(error.message)) {
           toast.error(error.message);
@@ -368,68 +397,50 @@ export function ManualOrderDialog({ open, onOpenChange, restaurantId, onCreated 
                 <section className="space-y-3">
                   <div className="space-y-1">
                     <Label htmlFor="manual-type">Modalidade</Label>
-                    <Select value={type} disabled={busy} onValueChange={(value: 'delivery' | 'counter') => setType(value)}>
+                    <Select value={type} disabled={busy} onValueChange={(value: 'delivery' | 'pickup' | 'counter') => setType(value)}>
                       <SelectTrigger id="manual-type"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="delivery">Delivery</SelectItem>
+                        <SelectItem value="pickup">Retirada (sem entrega)</SelectItem>
                         <SelectItem value="counter">PDV Balcão</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
-                  {type === 'counter' ? (
-                    <p className="rounded-lg bg-muted px-3 py-2 text-sm">
-                      Cliente da venda: <strong>{COUNTER_CUSTOMER_NAME}</strong>
-                    </p>
-                  ) : <>
                   <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor="customer-search">Cliente</Label>
-                    <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setNewCustomer(true)}>
-                      <UserPlus className="h-4 w-4" /> Novo cliente
-                    </Button>
+                    <Label htmlFor="customer-search">Cliente{type !== 'delivery' && ' (opcional)'}</Label>
+                    <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setNewCustomer(true)}><UserPlus className="h-4 w-4" /> Novo cliente</Button>
                   </div>
-                  <div className="relative">
-                    <Input id="customer-search" placeholder="Buscar por nome ou telefone" value={customerTerm} maxLength={100} disabled={busy}
-                      onChange={event => { setCustomerTerm(event.target.value); setCustomerId(null); }} />
-                    {!customerId && !!matches.data?.length && (
-                      <div className="absolute z-10 mt-1 w-full rounded-md border bg-popover shadow-md">
-                        {matches.data.map(customer => (
-                          <button type="button" key={customer.id} className="block w-full px-3 py-2 text-left text-sm hover:bg-muted" disabled={busy}
-                            onClick={() => chooseCustomer(customer)}>
-                            {customer.name}
-                            <span className="block text-xs text-muted-foreground">{customer.phone}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    {customerFields.map(field => (
-                      <div key={field} className={field === 'address' ? 'col-span-2 space-y-1' : 'space-y-1'}>
-                        <Label htmlFor={`manual-${field}`}>{fields[field]}</Label>
-                        <Input id={`manual-${field}`} value={form[field]} disabled={busy} maxLength={field === 'address' ? 300 : 100}
-                          type={field === 'phone' ? 'tel' : 'text'}
-                          onChange={event => setForm(previous => ({
-                            ...previous,
-                            [field]: field === 'phone' ? maskCustomerPhone(event.target.value) : event.target.value,
-                          }))} />
-                      </div>
-                    ))}
-                    {usesDistance && (
-                      <>
-                        <div className="space-y-1">
-                          <Label htmlFor="manual-city">Cidade</Label>
-                          <Input id="manual-city" placeholder="Cidade da loja" value={city} maxLength={80} disabled={busy}
-                            onChange={event => setCity(event.target.value)} />
-                        </div>
-                        <div className="space-y-1">
-                          <Label htmlFor="manual-state">UF</Label>
-                          <Input id="manual-state" placeholder="UF da loja" value={state} maxLength={2} disabled={busy}
-                            onChange={event => setState(event.target.value.toUpperCase())} />
-                        </div>
-                      </>
-                    )}
-                  </div>
+                  {customerId ? <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/40 p-3">
+                    <div className="min-w-0"><p className="font-semibold break-words">{form.name}</p><p className="text-sm text-muted-foreground">{form.phone}</p></div>
+                    <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={clearCustomer}>Trocar cliente</Button>
+                  </div> : <div className="relative">
+                    <Input id="customer-search" placeholder="Buscar por nome ou telefone" value={customerTerm} maxLength={100} disabled={busy} onChange={event => setCustomerTerm(event.target.value)} />
+                    {matches.isFetching && <p role="status" className="text-xs text-muted-foreground">Buscando clientes...</p>}
+                    {matches.isError && <p role="alert" className="text-xs text-destructive">Não foi possível buscar clientes. Tente novamente.</p>}
+                    {!!matches.data?.length && <div className="absolute z-10 mt-1 w-full rounded-md border bg-popover shadow-md">{matches.data.map(customer => <button type="button" key={customer.id} className="block w-full px-3 py-2 text-left text-sm hover:bg-muted" disabled={busy} onClick={() => chooseCustomer(customer)}>{customer.name} <span className="text-muted-foreground">{maskCustomerPhone(customer.phone)}</span></button>)}</div>}
+                    {matches.isSuccess && matches.data.length === 0 && <p className="text-xs text-muted-foreground">Nenhum cliente encontrado. Use Novo cliente.</p>}
+                  </div>}
+                  {type !== 'delivery' ? <p className="rounded-lg bg-muted px-3 py-2 text-sm">Sem taxa de entrega.{!customerId && ` Cliente: ${COUNTER_CUSTOMER_NAME}`}</p> : <>
+                    <div className="flex items-center justify-between gap-2"><Label htmlFor="manual-address-choice">Endereço de entrega</Label><Button type="button" size="sm" variant="ghost" disabled={busy || !customerId} onClick={() => setNewAddress(true)}>+ Novo endereço</Button></div>
+                    {customerId && <Select value={addressId} disabled={busy} onValueChange={value => {
+                      setEditingAddress(false); setAddressId(value);
+                      if (value === 'primary' && selectedCustomer.data) fillAddress(selectedCustomer.data);
+                      else { const chosen = addresses.data?.find(item => item.id === value); if (chosen) fillAddress(chosen); }
+                    }}><SelectTrigger id="manual-address-choice"><SelectValue placeholder="Escolha o endereço" /></SelectTrigger><SelectContent>
+                      <SelectItem value="primary">{selectedCustomer.data ? `${selectedCustomer.data.address}, ${selectedCustomer.data.number} — ${selectedCustomer.data.neighborhood}${selectedCustomer.data.city ? `, ${selectedCustomer.data.city}/${selectedCustomer.data.state}` : ''}` : 'Endereço do cadastro'}</SelectItem>
+                      {(addresses.data ?? []).filter(address => !selectedCustomer.data || ['address','number','complement','neighborhood','city','state'].some(key => address[key] !== selectedCustomer.data[key])).map(address => <SelectItem key={address.id} value={address.id}>{address.address}, {address.number} — {address.neighborhood}{address.city ? `, ${address.city}/${address.state}` : ''}</SelectItem>)}
+                    </SelectContent></Select>}
+                    {selectedCustomer.isError && <p role="alert" className="text-xs text-destructive">Não foi possível carregar o cadastro completo. <button type="button" className="underline" onClick={() => void selectedCustomer.refetch()}>Tentar novamente</button></p>}
+                    {addresses.isError && <p role="alert" className="text-xs text-destructive">Não foi possível carregar os endereços. <button type="button" className="underline" onClick={() => void addresses.refetch()}>Tentar novamente</button></p>}
+                    {customerId && <div className="rounded-lg bg-muted/30 p-3 text-sm"><p>{form.address}, {form.number} — {form.neighborhood}</p><p className="text-muted-foreground">{city && state ? `${city}/${state}` : 'Cidade e UF não informadas no cadastro.'}</p><Button type="button" size="sm" variant="link" disabled={busy} onClick={() => setEditingAddress(value => !value)}>{editingAddress ? 'Concluir endereço' : 'Ajustar endereço desta entrega'}</Button></div>}
+                    {customerId && editingAddress && <div className="grid grid-cols-2 gap-3">
+                      {customerFields.filter(field => field !== 'name' && field !== 'phone').map(field => <div key={field} className={field === 'address' ? 'col-span-2 space-y-1' : 'space-y-1'}><Label htmlFor={`manual-${field}`}>{fields[field]}</Label><Input id={`manual-${field}`} value={form[field]} disabled={busy} maxLength={field === 'address' ? 300 : field === 'number' ? 30 : 100} onChange={event => setForm(previous => ({ ...previous,[field]:event.target.value }))}/></div>)}
+                      <div className="space-y-1"><Label htmlFor="manual-city">Cidade</Label><Input id="manual-city" value={city} maxLength={80} disabled={busy} onChange={event => setCity(event.target.value)}/></div>
+                      <div className="space-y-1"><Label htmlFor="manual-state">UF</Label><Input id="manual-state" value={state} maxLength={2} disabled={busy} onChange={event => setState(event.target.value.toUpperCase())}/></div>
+                      <p className="col-span-2 text-xs text-muted-foreground">Alterações aqui valem apenas para esta entrega. Use Novo endereço para salvar outro.</p>
+                    </div>}
                   </>}
+
                 </section>
 
                 <section className="space-y-2" aria-labelledby="manual-order-items">
@@ -475,19 +486,29 @@ export function ManualOrderDialog({ open, onOpenChange, restaurantId, onCreated 
                   )}
                 </section>
 
+                <div className="space-y-1"><Label htmlFor="manual-observations">Observação do pedido</Label><Textarea id="manual-observations" value={observations} disabled={busy} maxLength={1000} placeholder="Instruções para o preparo ou a entrega" onChange={event => setObservations(event.target.value)}/></div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <Label htmlFor="manual-payment">Pagamento</Label>
-                    <Select value={payment} onValueChange={setPayment}>
+                    <Select value={payment} disabled={busy} onValueChange={value => { setPayment(value); if (value !== 'cash') setChangeFor(''); }}>
                       <SelectTrigger id="manual-payment"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="cash">Dinheiro</SelectItem>
                         <SelectItem value="pix">PIX</SelectItem>
                         <SelectItem value="credit_card">Cartão de crédito</SelectItem>
                         <SelectItem value="debit_card">Cartão de débito</SelectItem>
+                        <SelectItem value="food_voucher">Vale alimentação</SelectItem>
+                        <SelectItem value="meal_voucher">Vale refeição</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
+                  <div className="space-y-1"><Label htmlFor="manual-source">Origem do pedido</Label><Select value={source} disabled={busy} onValueChange={setSource}><SelectTrigger id="manual-source"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="panel">Painel</SelectItem><SelectItem value="whatsapp">WhatsApp</SelectItem><SelectItem value="phone">Telefone</SelectItem></SelectContent></Select></div>
+                  {payment === 'cash' && <div className="space-y-1"><Label htmlFor="manual-change">Troco para (R$)</Label><Input id="manual-change" type="number" min="0" step="0.01" placeholder="Não precisa" disabled={busy} value={changeFor} onChange={event => setChangeFor(event.target.value)}/></div>}
+                  <div className="space-y-1"><Label htmlFor="manual-discount">Desconto</Label><Select value={discountMode} disabled={busy} onValueChange={(value: 'percent' | 'fixed') => setDiscountMode(value)}><SelectTrigger aria-label="Formato do desconto"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="percent">Porcentagem (%)</SelectItem><SelectItem value="fixed">Valor (R$)</SelectItem></SelectContent></Select><Input id="manual-discount" type="number" min="0" max={discountMode === 'percent' ? 100 : 100000} step="0.01" disabled={busy} value={discount} onChange={event => setDiscount(event.target.value)}/></div>
+                  <div className="space-y-1"><Label htmlFor="manual-surcharge">Acréscimo</Label><Select value={surchargeMode} disabled={busy} onValueChange={(value: 'percent' | 'fixed') => setSurchargeMode(value)}><SelectTrigger aria-label="Formato do acréscimo"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="percent">Porcentagem (%)</SelectItem><SelectItem value="fixed">Valor (R$)</SelectItem></SelectContent></Select><Input id="manual-surcharge" type="number" min="0" max={surchargeMode === 'percent' ? 100 : 100000} step="0.01" disabled={busy} value={surcharge} onChange={event => setSurcharge(event.target.value)}/></div>
+                  <p className="col-span-2 text-xs text-muted-foreground">Percentuais sobre os produtos, sem alterar a taxa de entrega.</p>
+                  {!totals && <p role="alert" className="col-span-2 text-sm text-destructive">Confira os ajustes: percentuais de 0 a 100% e desconto limitado ao subtotal.</p>}
+                  {totals && !changeValid && <p role="alert" className="col-span-2 text-sm text-destructive">Troco para deve ser maior ou igual ao total.</p>}
                 </div>
               </div>
 
@@ -500,8 +521,10 @@ export function ManualOrderDialog({ open, onOpenChange, restaurantId, onCreated 
                       <dd aria-live="polite">{feeReady && shownFee !== undefined ? money(shownFee) : '—'}</dd>
                     </div>
                   )}
+                  <div className="flex justify-between"><dt className="text-muted-foreground">Desconto</dt><dd>− {money(totals?.discount ?? 0)}</dd></div>
+                  <div className="flex justify-between"><dt className="text-muted-foreground">Acréscimo</dt><dd>+ {money(totals?.surcharge ?? 0)}</dd></div>
                   <div className="flex justify-between border-t pt-2 text-lg font-semibold">
-                    <dt>Total</dt><dd aria-live="polite">{type === 'delivery' && !feeReady ? '—' : money(subtotal + (shownFee ?? 0))}</dd>
+                    <dt>Total</dt><dd aria-live="polite">{!feeReady || !totals ? '—' : money(totals.total)}</dd>
                   </div>
                 </dl>
                 {type === 'delivery' && !feeReady && (
@@ -510,7 +533,7 @@ export function ManualOrderDialog({ open, onOpenChange, restaurantId, onCreated 
                     {retryFee && <Button type="button" variant="outline" size="sm" onClick={retryFee}>Recalcular</Button>}
                   </div>
                 )}
-                <Button className="w-full" onClick={submit} disabled={busy || lines.length === 0 || (type === 'delivery' && !feeReady)}>
+                <Button className="w-full" onClick={submit} disabled={busy || lines.length === 0 || !feeReady || !totals || !changeValid || (type === 'delivery' && !customerId)}>
                   {busy ? 'Salvando pedido...' : 'Finalizar pedido'}
                 </Button>
               </footer>
@@ -523,7 +546,8 @@ export function ManualOrderDialog({ open, onOpenChange, restaurantId, onCreated 
           product={{ ...selectedProduct, image_url: selectedProduct.image_url ?? undefined }}
           onOpenChange={value => { if (!value) setSelectedProduct(null); }} onAddToCart={addProduct} />
       )}
-      <CustomerDialog open={open && type === 'delivery' && newCustomer} onOpenChange={setNewCustomer} restaurantId={restaurantId} onSaved={chooseCustomer} />
+      <CustomerDialog open={open && newCustomer} onOpenChange={setNewCustomer} restaurantId={restaurantId} onSaved={chooseCustomer} />
+      {customerId && <CustomerAddressDialog open={open && newAddress} onOpenChange={setNewAddress} restaurantId={restaurantId} customerId={customerId} onSaved={address => { fillAddress(address); setAddressId(address.id); void addresses.refetch(); }}/>} 
     </>
   );
 }

@@ -198,9 +198,65 @@ export type Database = {
           },
         ]
       }
+      customer_addresses: {
+        Row: {
+          address: string
+          city: string
+          complement: string
+          created_at: string
+          customer_id: string
+          id: string
+          neighborhood: string
+          number: string
+          restaurant_id: string
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          city?: string
+          complement?: string
+          created_at?: string
+          customer_id: string
+          id?: string
+          neighborhood?: string
+          number: string
+          restaurant_id: string
+          state?: string
+        }
+        Update: {
+          address?: string
+          city?: string
+          complement?: string
+          created_at?: string
+          customer_id?: string
+          id?: string
+          neighborhood?: string
+          number?: string
+          restaurant_id?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_addresses_restaurant_id_customer_id_fkey"
+            columns: ["restaurant_id", "customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["restaurant_id", "id"]
+          },
+          {
+            foreignKeyName: "customer_addresses_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           address: string
+          city: string
           complement: string
           created_at: string
           id: string
@@ -209,11 +265,13 @@ export type Database = {
           number: string
           phone: string
           restaurant_id: string
+          state: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           address?: string
+          city?: string
           complement?: string
           created_at?: string
           id?: string
@@ -222,10 +280,12 @@ export type Database = {
           number?: string
           phone: string
           restaurant_id: string
+          state?: string
           updated_at?: string
         }
         Update: {
           address?: string
+          city?: string
           complement?: string
           created_at?: string
           id?: string
@@ -234,6 +294,7 @@ export type Database = {
           number?: string
           phone?: string
           restaurant_id?: string
+          state?: string
           updated_at?: string
         }
         Relationships: [
@@ -786,15 +847,23 @@ export type Database = {
       orders: {
         Row: {
           address: string | null
+          change_for: number | null
           created_at: string
           customer_address_details: Json | null
           customer_id: string | null
           customer_name: string | null
           customer_phone: string | null
           delivery_fee: number
+          discount_amount: number
+          discount_mode: string
+          discount_percent: number
+          discount_value: number
+          fulfillment_type: string | null
           id: string
           items: NonNullable<Json>
+          observations: string
           order_number: number | null
+          order_source: string
           payment_method: string | null
           payment_status: string
           pix_copia_cola: string | null
@@ -810,6 +879,10 @@ export type Database = {
           restaurant_id: string
           status: string
           subtotal: number
+          surcharge_amount: number
+          surcharge_mode: string
+          surcharge_percent: number
+          surcharge_value: number
           total: number
           updated_at: string
           validapay_charge_id: string | null
@@ -817,15 +890,23 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address?: string | null
+          change_for?: number | null
           created_at?: string
           customer_address_details?: Json | null
           customer_id?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           delivery_fee?: number
+          discount_amount?: number
+          discount_mode?: string
+          discount_percent?: number
+          discount_value?: number
+          fulfillment_type?: string | null
           id?: string
           items: NonNullable<Json>
+          observations?: string
           order_number?: number | null
+          order_source?: string
           payment_method?: string | null
           payment_status?: string
           pix_copia_cola?: string | null
@@ -841,21 +922,33 @@ export type Database = {
           restaurant_id: string
           status?: string
           subtotal?: number
+          surcharge_amount?: number
+          surcharge_mode?: string
+          surcharge_percent?: number
+          surcharge_value?: number
           total?: number
           updated_at?: string
           validapay_charge_id?: string | null
         }
         Update: {
           address?: string | null
+          change_for?: number | null
           created_at?: string
           customer_address_details?: Json | null
           customer_id?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           delivery_fee?: number
+          discount_amount?: number
+          discount_mode?: string
+          discount_percent?: number
+          discount_value?: number
+          fulfillment_type?: string | null
           id?: string
           items?: NonNullable<Json>
+          observations?: string
           order_number?: number | null
+          order_source?: string
           payment_method?: string | null
           payment_status?: string
           pix_copia_cola?: string | null
@@ -871,6 +964,10 @@ export type Database = {
           restaurant_id?: string
           status?: string
           subtotal?: number
+          surcharge_amount?: number
+          surcharge_mode?: string
+          surcharge_percent?: number
+          surcharge_value?: number
           total?: number
           updated_at?: string
           validapay_charge_id?: string | null
@@ -1936,13 +2033,18 @@ export type Database = {
       secure_orders_view: {
         Row: {
           address: string | null
+          change_for: number | null
           created_at: string | null
           customer_name: string | null
           customer_phone: string | null
           delivery_fee: number | null
+          discount_amount: number | null
+          fulfillment_type: string | null
           id: string | null
           items: Json | null
+          observations: string | null
           order_number: number | null
+          order_source: string | null
           payment_method: string | null
           payment_status: string | null
           pix_expires_at: string | null
@@ -1954,19 +2056,25 @@ export type Database = {
           restaurant_id: string | null
           status: string | null
           subtotal: number | null
+          surcharge_amount: number | null
           total: number | null
           updated_at: string | null
         }
         ComputedFields: never
         Insert: {
           address?: string | null
+          change_for?: number | null
           created_at?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           delivery_fee?: number | null
+          discount_amount?: number | null
+          fulfillment_type?: string | null
           id?: string | null
           items?: Json | null
+          observations?: string | null
           order_number?: number | null
+          order_source?: string | null
           payment_method?: string | null
           payment_status?: string | null
           pix_expires_at?: string | null
@@ -1978,18 +2086,24 @@ export type Database = {
           restaurant_id?: string | null
           status?: string | null
           subtotal?: number | null
+          surcharge_amount?: number | null
           total?: number | null
           updated_at?: string | null
         }
         Update: {
           address?: string | null
+          change_for?: number | null
           created_at?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           delivery_fee?: number | null
+          discount_amount?: number | null
+          fulfillment_type?: string | null
           id?: string | null
           items?: Json | null
+          observations?: string | null
           order_number?: number | null
+          order_source?: string | null
           payment_method?: string | null
           payment_status?: string | null
           pix_expires_at?: string | null
@@ -2001,6 +2115,7 @@ export type Database = {
           restaurant_id?: string | null
           status?: string | null
           subtotal?: number | null
+          surcharge_amount?: number | null
           total?: number | null
           updated_at?: string | null
         }
@@ -2144,6 +2259,44 @@ export type Database = {
           _payment_method: string
           _phone: string
           _restaurant_id: string
+        }
+        Returns: string
+      }
+      create_manual_sale: {
+        Args: {
+          _address: string
+          _change_for?: number
+          _customer_id: string
+          _delivery_fee: number
+          _details: Json
+          _discount_percent?: number
+          _fulfillment: string
+          _items: Json
+          _observations?: string
+          _payment_method: string
+          _restaurant_id: string
+          _source?: string
+          _surcharge_percent?: number
+        }
+        Returns: string
+      }
+      create_manual_sale_adjusted: {
+        Args: {
+          _address: string
+          _change_for?: number
+          _customer_id: string
+          _delivery_fee: number
+          _details: Json
+          _discount_mode?: string
+          _discount_value?: number
+          _fulfillment: string
+          _items: Json
+          _observations?: string
+          _payment_method: string
+          _restaurant_id: string
+          _source?: string
+          _surcharge_mode?: string
+          _surcharge_value?: number
         }
         Returns: string
       }

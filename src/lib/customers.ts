@@ -23,6 +23,8 @@ export const customerSchema = z.object({
   number: z.string().trim().min(1, 'Informe o número.').max(30),
   complement: z.string().trim().max(100),
   neighborhood: z.string().trim().max(100),
+  city: z.string().trim().max(80).optional(),
+  state: z.string().trim().toUpperCase().regex(/^(?:[A-Z]{2})?$/, 'Informe a UF com duas letras.').optional(),
 });
 const savedCustomerSchema = customerSchema.extend({
   city: z.string().trim().max(80).optional(),

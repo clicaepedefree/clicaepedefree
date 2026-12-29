@@ -190,6 +190,27 @@
       "when": 1798040309719,
       "tag": "0026_meta_individual_store_integration",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798562224236,
+      "tag": "0027_efficient_manual_sales",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798562326893,
+      "tag": "0028_manual_sale_fixed_adjustments",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798562434774,
+      "tag": "0029_manual_order_details_view",
+      "breakpoints": true
     }
   ]
 }
