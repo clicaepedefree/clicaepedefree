@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, useSidebar } from "@/components/ui/sidebar";
 import { supabase } from "@/integrations/supabase/client";
+import brandIcon from "@/assets/cardapio-facil-icon.png.asset.json";
 
 type Page = { title: string; value: string; icon: LucideIcon; path: string };
 type Group = { title: string; value: string; icon: LucideIcon; pages: Page[] };
@@ -84,11 +85,10 @@ export function AppSidebar({ restaurantId }: { restaurantId?: string }) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-16 flex-row items-center justify-between border-b px-3">
-        <Link to="/admin" onClick={closeMobile} aria-label="Clica e Pede, visão geral"
+        <Link to="/admin" onClick={closeMobile} aria-label="Cardápio Fácil, visão geral"
           className="flex min-w-0 items-center gap-2 rounded-md px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <img src="/lovable-uploads/df0ab910-5641-4faf-b0dc-3743be76338e.png"
-            alt="" className="h-7 w-7 shrink-0 object-contain" />
-          {!collapsed && <span className="truncate text-sm font-bold tracking-tight">Clica e Pede</span>}
+          <img src={brandIcon.url}
+            alt="Cardápio Fácil" className="h-8 w-8 shrink-0 rounded-md bg-[#0e2742] p-1 object-contain" />
         </Link>
         {isMobile && (
           <Button variant="ghost" size="icon" aria-label="Fechar menu lateral" onClick={closeMobile}>

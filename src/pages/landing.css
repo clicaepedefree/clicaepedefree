@@ -23,8 +23,8 @@
 .lp-header-inner, .lp-footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .lp-header-inner { min-height: 4.25rem; }
 .lp-header nav { display: flex; gap: 2rem; color: var(--muted); font-weight: 650; }
-.lp-brand { display: inline-flex; gap: .55rem; align-items: center; font-weight: 800; white-space: nowrap; }
-.lp-brand img { border-radius: .5rem; }
+.lp-brand { display: inline-flex; align-items: center; flex-shrink: 0; padding: .65rem .8rem; border-radius: .6rem; background: var(--navy); }
+.lp-brand img { display: block; width: clamp(10rem, 19vw, 13rem); height: auto; }
 .lp-login { padding: .6rem 1.2rem; border: 1px solid #bdcbd8; border-radius: .6rem; font-weight: 750; }
 .lp-login:hover, .lp-secondary:hover { background: #eaf3f8; }
 .lp-header nav a:hover, .lp-footer a:hover, .lp-hero-demo:hover { text-decoration: underline; }

@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { User, ArrowRight, Menu, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useState } from "react";
+import brandIcon from "@/assets/cardapio-facil-icon.png.asset.json";
 
 const links = [
   { label: "Benefícios", href: "#beneficios" },
@@ -18,9 +19,9 @@ export function Navbar() {
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
         <Link to="/" className="flex items-center gap-3">
           <img
-            src="/lovable-uploads/df0ab910-5641-4faf-b0dc-3743be76338e.png"
+            src={brandIcon.url}
             alt="Cardápio Fácil"
-            className="h-9"
+            className="h-10 w-10 rounded-md bg-[#0e2742] p-1 object-contain"
           />
         </Link>
 

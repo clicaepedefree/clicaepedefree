@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Phone, Mail, MessageSquare, Heart } from "lucide-react";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/cardapio-facil-icon.png.asset.json";
 import { SIGNUP_WHATSAPP_URL } from "@/lib/signup-cta";
 export function Footer() {
   return <footer className="bg-foreground text-white py-16">
@@ -9,11 +9,7 @@ export function Footer() {
           {/* Brand */}
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <img src={logo} alt="Clica e Pede FREE" className="h-10 w-10" />
-              <div>
-                <h3 className="text-xl font-bold text-primary-glow">Clica e Pede</h3>
-                <span className="text-sm text-white/60">FREE</span>
-              </div>
+              <img src={logo.url} alt="Cardápio Fácil" className="h-10 w-10 rounded-md bg-[#0e2742] p-1 object-contain" />
             </div>
             <p className="text-white/80 leading-relaxed">
               A solução gratuita mais simples para criar seu cardápio digital e receber pedidos via WhatsApp.

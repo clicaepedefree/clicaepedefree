@@ -1,6 +1,6 @@
 import { Check, ChevronDown, ClipboardList, CreditCard, Gift, Link2, MessageCircle, Package, Send, ShoppingBag, Store, TicketPercent, Truck, Users, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/cardapio-facil-logo.png.asset.json";
 import menuImage from "@/assets/landing-cardapio.webp";
 import financeImage from "@/assets/mockup-financeiro.png";
 import dashboardImage from "@/assets/landing-painel.webp";
@@ -76,8 +76,7 @@ const Index = () => (
     <header className="lp-header">
       <div className="lp-wrap lp-header-inner">
         <a className="lp-brand" href="#inicio">
-          <img src={logo} width="38" height="38" alt="" />
-          Cardápio Fácil
+          <img src={logo.url} alt="Cardápio Fácil" />
         </a>
         <nav aria-label="Navegação principal">
           <a href="#como-funciona">Como funciona</a>
@@ -251,8 +250,7 @@ const Index = () => (
     <footer className="lp-footer">
       <div className="lp-wrap lp-footer-inner">
         <a href="#inicio" className="lp-brand">
-          <img src={logo} width="38" height="38" alt="" />
-          Cardápio Fácil
+          <img src={logo.url} alt="Cardápio Fácil" />
         </a>
         <span>Um produto da Clica e Pede</span>
         <a href="mailto:comercial@clicaepede.online">comercial@clicaepede.online</a>
