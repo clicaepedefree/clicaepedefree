@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { trackLandingEvent } from "@/lib/landing-analytics";
+import { trackCompletedRegistration, trackLandingEvent } from "@/lib/landing-analytics";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, ChefHat } from "lucide-react";
@@ -181,6 +181,7 @@ export default function Signup() {
         if (registerError) {
           console.error('Erro ao registrar restaurante:', registerError);
         } else if (registration?.success === true) {
+          trackCompletedRegistration();
           trackLandingEvent("signup_complete");
         }
       }

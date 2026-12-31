@@ -46,9 +46,11 @@
     }
     </script>
 
+    <!-- landing:end -->
+
     <!-- Meta Pixel Code -->
     <script>
-      if (location.pathname === '/') {
+      if (location.pathname === '/' || /^\/criar-conta\/?$/.test(location.pathname)) {
         !function(f,b,e,v,n,t,s)
         {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
         n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -58,11 +60,24 @@
         s.parentNode.insertBefore(t,s)}(window, document,'script',
         'https://connect.facebook.net/en_US/fbevents.js');
         fbq('init', '1734589234575367');
+      }
+
+      if (location.pathname === '/') {
         fbq('track', 'PageView');
+        document.addEventListener('click', function (event) {
+          if (!(event.target instanceof Element)) return;
+          var link = event.target.closest('a[href="/criar-conta"], a[href$="/criar-conta"]');
+          if (!link || typeof fbq !== 'function') return;
+
+          fbq('trackCustom', 'ClickTestarGratis', {
+            content_name: 'Teste grátis 10 dias',
+            destination: '/criar-conta',
+            page_path: window.location.pathname
+          });
+        });
       }
     </script>
     <!-- End Meta Pixel Code -->
-    <!-- landing:end -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-CPLTHTNZ32"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
